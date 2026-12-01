@@ -803,7 +803,12 @@ async function exportPdf() {
     </div>`;
   // espera as fotos decodificarem; sem isso a impressão sai sem imagem
   await Promise.all([...document.querySelectorAll('#print-area img')].map(i => i.decode().catch(() => {})));
+  // o navegador usa o título da página como nome sugerido do PDF: "Cliente - Modelo"
+  const nome = [c.cname, c.name].map(s => (s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' - ') || 'Orçamento';
+  const tituloAnterior = document.title;
+  document.title = nome;
   window.print();
+  document.title = tituloAnterior;
 }
 $('#c-pdf').onclick = exportPdf;
 
