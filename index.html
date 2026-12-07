@@ -572,6 +572,12 @@ function saveCliente(c) {
   S.clients.sort((a, b) => a.cname.localeCompare(b.cname, 'pt-BR'));
   save(); return true;
 }
+// uma vez só: cadastra os clientes dos orçamentos antigos (do mais antigo ao mais novo, para valer o dado mais recente)
+function seedClientes() {
+  if (S.clientesSeed) return;
+  [...S.history].reverse().forEach(h => { if (h.calc) saveCliente(h.calc); });
+  S.clientesSeed = true; save();
+}
 $('#c-savecli').onclick = () => {
   if (!saveCliente(S.calc)) { alert('Informe o nome do cliente.'); return; }
   renderCalc(); alert('Cliente salvo!');
@@ -733,7 +739,7 @@ $('#c-file').onchange = async e => {
       g: String(Math.round(x.g * 10) / 10)
     }));
     if (info.photo) c.photos = [info.photo];
-    if (!c.name) c.name = f.name.replace(/(\.gcode)?\.(3mf|gcode|stl)$/i, '');
+    c.name = f.name.replace(/(\.gcode)?\.(3mf|gcode|stl)$/i, '');   // nome do arquivo vira o nome da peça
     save(); renderCalc();
 
     if (info.estimate) {
@@ -940,7 +946,7 @@ $('#x-list').addEventListener('click', e => {
 });
 
 /* ---------- Init ---------- */
-load(); renderCalc(); renderFils(); renderCfg(); renderDisc(); renderProd();
+load(); seedClientes(); renderCalc(); renderFils(); renderCfg(); renderDisc(); renderProd();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <div id="print-area"></div>
