@@ -675,7 +675,9 @@ async function readThreeMF(file) {
   const entry = zip.file('Metadata/slice_info.config');
   if (!entry) throw new Error('Este 3MF não está fatiado. No fatiador, exporte o arquivo fatiado (.gcode.3mf) ou envie o .stl.');
   const doc = new DOMParser().parseFromString(await entry.async('text'), 'application/xml');
-  const plate = doc.querySelector('plate') || doc;
+  // sem <plate> o projeto não foi fatiado: não há tempo nem gramas para ler
+  const plate = doc.querySelector('plate');
+  if (!plate) throw new Error('Este 3MF não está fatiado. No fatiador, exporte o arquivo fatiado (.gcode.3mf) ou envie o .stl.');
   const meta = k => {
     const el = [...plate.children].find(e => e.tagName === 'metadata' && e.getAttribute('key') === k);
     return el ? num(el.getAttribute('value')) : 0;
@@ -739,7 +741,8 @@ $('#c-file').onchange = async e => {
       g: String(Math.round(x.g * 10) / 10)
     }));
     if (info.photo) c.photos = [info.photo];
-    c.name = f.name.replace(/(\.gcode)?\.(3mf|gcode|stl)$/i, '');   // nome do arquivo vira o nome da peça
+    // nome do arquivo vira o nome da peça, sem os parâmetros do fatiador (ex.: _4h53m_0,16mm_180C_PLA_...)
+    c.name = f.name.replace(/(\.gcode)?\.(3mf|gcode|stl)$/i, '').replace(/_\d+(?:h\d+)?m_\d+,\d+mm_\d+C_.*$/i, '').trim();
     save(); renderCalc();
 
     if (info.estimate) {
