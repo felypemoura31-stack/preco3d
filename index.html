@@ -141,6 +141,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   </div>
   <div class="card">
     <h2>Cliente e peça (opcional)</h2>
+    <select id="c-cli"></select>
     <label>Nome do cliente</label>
     <input data-f="cname">
     <div class="row">
@@ -149,6 +150,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     </div>
     <label>Endereço</label>
     <input data-f="addr">
+    <button class="sec full" id="c-savecli">💾 Salvar cliente</button>
     <div class="row">
       <div><label>Dimensões</label><input data-f="dims" placeholder="ex.: 161 x 162 x 89 mm"></div>
       <div><label>Quantidade</label><input data-f="qty" type="number" inputmode="numeric" min="1" step="1"></div>
@@ -229,6 +231,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
 <!-- CONFIG -->
 <section id="cfg">
+  <div class="card">
+    <h2>Clientes salvos</h2>
+    <div id="cl-list"></div>
+    <div class="hint">Os clientes são salvos ao salvar um orçamento ou pelo botão "Salvar cliente" na calculadora. Escolha um na lista de Cliente para preencher os dados.</div>
+  </div>
   <div class="card">
     <h2>Estimativa por STL</h2>
     <div class="row">
@@ -318,6 +325,7 @@ const DEFAULT = {
   calc: { name: '', discs: [], cname: '', phone: '', email: '', addr: '', dims: '', qty: 1, frete: '', photos: [], printer: '', h: '', m: '', work: '', extra: '', lines: [{ fil: '', g: '' }] },
   history: [],
   orders: [],
+  clients: [],
   cash: []
 };
 let S;
@@ -401,6 +409,8 @@ function renderCalc() {
   c.discs = dIds(c).filter(id => S.discounts.some(d => d.id === id)); delete c.disc;
   $('#c-disc').innerHTML = '<option value="">+ Adicionar desconto…</option>' + S.discounts.map(d => `<option value="${d.id}">${esc(d.name)} (${d.pct}%)</option>`).join('');
   $('#c-disc').value = '';
+  $('#c-cli').innerHTML = '<option value="">👤 Carregar cliente salvo…</option>' + S.clients.map(x => `<option value="${x.id}">${esc(x.cname)}</option>`).join('');
+  $('#c-cli').value = '';
   $('#c-discs').innerHTML = c.discs.map((id, i) => { const d = S.discounts.find(x => x.id === id); return `<div class="line"><span>${esc(d.name)} (${d.pct}%)</span><button class="del" data-dx="${i}">✕</button></div>`; }).join('') || '<div class="hint">Nenhum desconto aplicado.</div>';
   document.querySelectorAll('[data-f]').forEach(el => { el.value = c[el.dataset.f] || ''; });
   $('#c-photohint').textContent = c.photos.length ? `${c.photos.length} foto(s) anexada(s)` : 'Nenhuma foto anexada';
@@ -445,6 +455,11 @@ function renderResult() {
 
 document.addEventListener('input', e => {
   const t = e.target, c = S.calc;
+  if (t.id === 'c-cli') {   // carregou um cliente salvo: preenche os dados do cliente
+    const cl = S.clients.find(x => x.id === t.value);
+    if (cl) Object.assign(c, { cname: cl.cname, phone: cl.phone, email: cl.email, addr: cl.addr });
+    save(); renderCalc(); return;
+  }
   if (t.id === 'c-disc') {   // escolheu um desconto: soma à lista
     if (t.value && !dIds(c).includes(t.value)) c.discs = [...dIds(c), t.value];
     save(); renderCalc(); return;
@@ -477,6 +492,7 @@ let editing = null, draft = null;
 const copyCalc = c => JSON.parse(JSON.stringify(c));
 $('#c-save').onclick = () => {
   const r = compute(S.calc);
+  saveCliente(S.calc);   // o cliente do orçamento entra no cadastro
   if (!r.price) { alert('Preencha tempo e material antes de salvar.'); return; }
   const name = S.calc.name || 'Sem nome';
   if (editing) {
@@ -545,10 +561,29 @@ $('#f-list').addEventListener('click', e => {
   }
 });
 
+/* ---------- Clientes salvos ---------- */
+// cadastra ou atualiza pelo nome (sem diferenciar maiúsculas); devolve false se não há nome
+function saveCliente(c) {
+  const nome = (c.cname || '').trim();
+  if (!nome) return false;
+  const dados = { cname: nome, phone: c.phone || '', email: c.email || '', addr: c.addr || '' };
+  const i = S.clients.findIndex(x => x.cname.toLowerCase() === nome.toLowerCase());
+  if (i >= 0) S.clients[i] = { ...S.clients[i], ...dados }; else S.clients.push({ id: uid(), ...dados });
+  S.clients.sort((a, b) => a.cname.localeCompare(b.cname, 'pt-BR'));
+  save(); return true;
+}
+$('#c-savecli').onclick = () => {
+  if (!saveCliente(S.calc)) { alert('Informe o nome do cliente.'); return; }
+  renderCalc(); alert('Cliente salvo!');
+};
+
 /* ---------- Config ---------- */
 const sMap = { 's-kwh': 'kwh', 's-machine': 'machine', 's-labor': 'labor', 's-maint': 'maint', 's-finish': 'finish', 's-density': 'density', 's-infill': 'infill', 's-fail': 'fail', 's-margin': 'margin', 's-fee': 'fee' };
 function renderCfg() {
   for (const id in sMap) $('#' + id).value = S.settings[sMap[id]];
+  $('#cl-list').innerHTML = S.clients.length ? S.clients.map(x => `
+    <div class="item"><div class="info"><b>${esc(x.cname)}</b><small>${esc([x.phone, x.email].filter(Boolean).join(' · ') || 'Sem contato')}</small></div>
+    <button class="del" data-cdel="${x.id}">✕</button></div>`).join('') : '<div class="empty">Nenhum cliente salvo.</div>';
   $('#p-list').innerHTML = S.printers.length ? S.printers.map(p => `
     <div class="item"><div class="info"><b>${esc(p.name)}</b><small>${p.watts} W</small></div>
     <button class="del" data-pdel="${p.id}">✕</button></div>`).join('') : '<div class="empty">Nenhuma impressora.</div>';
@@ -560,6 +595,10 @@ $('#p-add').onclick = () => {
   S.printers.push({ id: uid(), name, watts });
   $('#p-name').value = ''; $('#p-watts').value = ''; save(); renderCfg();
 };
+$('#cl-list').addEventListener('click', e => {
+  const id = e.target.dataset.cdel; if (!id) return;
+  if (confirm('Excluir este cliente da lista? Os orçamentos antigos não mudam.')) { S.clients = S.clients.filter(x => x.id !== id); save(); renderCfg(); }
+});
 $('#p-list').addEventListener('click', e => {
   const id = e.target.dataset.pdel; if (!id) return;
   if (S.printers.length === 1) { alert('Mantenha pelo menos uma impressora.'); return; }
@@ -803,8 +842,8 @@ async function exportPdf() {
     </div>`;
   // espera as fotos decodificarem; sem isso a impressão sai sem imagem
   await Promise.all([...document.querySelectorAll('#print-area img')].map(i => i.decode().catch(() => {})));
-  // o navegador usa o título da página como nome sugerido do PDF: "Cliente - Modelo"
-  const nome = [c.cname, c.name].map(s => (s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' - ') || 'Orçamento';
+  // o navegador usa o título da página como nome sugerido do PDF: o nome da peça
+  const nome = (c.name || c.cname || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'Orçamento';
   const tituloAnterior = document.title;
   document.title = nome;
   window.print();
