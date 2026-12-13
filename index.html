@@ -132,6 +132,24 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   </div>
 
   <div class="card">
+    <h2>Insumos</h2>
+    <select id="c-insel"></select>
+    <div id="c-ins"></div>
+    <div class="hint" id="c-noins"></div>
+    <details>
+      <summary>+ Cadastrar novo insumo</summary>
+      <label>Nome</label>
+      <input id="i-name" placeholder="Ex.: Imã 6x3 mm">
+      <div class="row">
+        <div><label>Valor pago (R$)</label><input id="i-price" type="number" inputmode="decimal" min="0" step="any" placeholder="10"></div>
+        <div><label>Quantidade que veio</label><input id="i-qty" type="number" inputmode="decimal" min="0" step="any" placeholder="50"></div>
+      </div>
+      <button class="sec full" id="i-add">Salvar insumo</button>
+    </details>
+    <div class="hint">O valor de cada insumo entra no custo da peça e aparece no orçamento do cliente.</div>
+  </div>
+
+  <div class="card">
     <h2>Descontos</h2>
     <select id="c-disc"></select>
     <div id="c-discs"></div>
@@ -237,6 +255,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div class="hint">Os clientes são salvos ao salvar um orçamento ou pelo botão "Salvar cliente" na calculadora. Escolha um na lista de Cliente para preencher os dados.</div>
   </div>
   <div class="card">
+    <h2>Insumos cadastrados</h2>
+    <div id="ins-list"></div>
+    <div class="hint">Cadastre novos insumos na calculadora, no cartão Insumos. Excluir aqui tira o insumo também das calculadoras em andamento. Os orçamentos antigos não mudam.</div>
+  </div>
+  <div class="card">
     <h2>Estimativa por STL</h2>
     <div class="row">
       <div><label>Densidade (g/cm³)</label><input id="s-density" type="number" inputmode="decimal" min="0" step="any"></div>
@@ -319,10 +342,11 @@ const dIds = c => c.discs || (c.disc ? [c.disc] : []);   // descontos do orçame
 
 const DEFAULT = {
   filaments: [],
+  insumos: [],   // peças compradas por unidade (imã, argola, parafuso…): { id, name, price (valor pago), qty (quantidade recebida) }
   discounts: [],
   printers: [{ id: uid(), name: 'Bambu Lab A1', watts: 120 }],
   settings: { kwh: 1.17, machine: 3.47, labor: 0, fail: 5, maint: 15, finish: 10, density: 1.24, infill: 15, margin: 100, fee: 0 },
-  calc: { name: '', discs: [], cname: '', phone: '', email: '', addr: '', dims: '', qty: 1, frete: '', photos: [], printer: '', h: '', m: '', work: '', extra: '', lines: [{ fil: '', g: '' }] },
+  calc: { name: '', discs: [], cname: '', phone: '', email: '', addr: '', dims: '', qty: 1, frete: '', photos: [], printer: '', h: '', m: '', work: '', extra: '', lines: [{ fil: '', g: '' }], ins: [] },
   history: [],
   orders: [],
   clients: [],
@@ -366,6 +390,14 @@ function compute(c) {
     material += cost; grams += g;
     mats.push({ name: f.name, g, cost });
   }
+  // insumos: quantidade usada × valor unitário (valor pago ÷ quantidade recebida)
+  const insumos = (c.ins || []).map(x => {
+    const i = (S.insumos || []).find(y => y.id === x.id), q = num(x.q);
+    if (!i || !q || !i.qty) return null;
+    const unit = i.price / i.qty;
+    return { name: i.name, q, unit, cost: q * unit };
+  }).filter(Boolean);
+  const insumoCost = insumos.reduce((a, x) => a + x.cost, 0);
   const kWh = printer ? (printer.watts / 1000) * hours : 0;
   const energy = kWh * st.kwh;
   const machine = hours * st.machine;
@@ -374,7 +406,7 @@ function compute(c) {
   const maint = material * (st.maint / 100);
   const finish = material * (st.finish / 100);
   const failure = material * (st.fail / 100);
-  const cost = material + energy + machine + labor + extra + maint + finish + failure;
+  const cost = material + energy + machine + labor + extra + maint + finish + failure + insumoCost;
   const profit = cost * (st.margin / 100);
   const subtotal = cost + profit;
   const feePct = Math.min(st.fee, 95) / 100;
@@ -394,7 +426,7 @@ function compute(c) {
   const total = target || rawTotal;
   const unit = target ? (target - frete) / qty : price;
   const adj = total - rawTotal;
-  return { hours, grams, kWh, mats, material, energy, machine, labor, extra, maint, finish, failure, cost, profit, fee, gross, discPct, discount, discList, price, unit, qty, frete, total, adj, target,
+  return { hours, grams, kWh, mats, insumos, insumoCost, material, energy, machine, labor, extra, maint, finish, failure, cost, profit, fee, gross, discPct, discount, discList, price, unit, qty, frete, total, adj, target,
     printerName: printer ? printer.name : '' };
 }
 
@@ -407,6 +439,16 @@ function renderCalc() {
   if (!S.printers.find(p => p.id === c.printer)) c.printer = S.printers[0]?.id || '';
   $('#c-printer').value = c.printer;
   c.discs = dIds(c).filter(id => S.discounts.some(d => d.id === id)); delete c.disc;
+  c.ins = c.ins || [];
+  $('#c-insel').innerHTML = '<option value="">+ Adicionar insumo…</option>' + S.insumos.map(i => `<option value="${i.id}">${esc(i.name)} (${brl(i.price / i.qty)}/un.)</option>`).join('');
+  $('#c-insel').value = '';
+  $('#c-noins').textContent = S.insumos.length ? '' : 'Nenhum insumo cadastrado. Use "Cadastrar novo insumo" abaixo.';
+  $('#c-ins').innerHTML = c.ins.map((l, i) => { const it = S.insumos.find(x => x.id === l.id); return it ? `
+    <div class="fil">
+      <div class="grow"><label style="margin-top:0">${esc(it.name)}</label></div>
+      <div class="g"><label style="margin-top:0">Quantidade</label><input data-ii="${i}" type="number" inputmode="decimal" min="0" step="any" value="${esc(l.q)}"></div>
+      <button class="del" data-ird="${i}">✕</button>
+    </div>` : ''; }).join('');
   $('#c-disc').innerHTML = '<option value="">+ Adicionar desconto…</option>' + S.discounts.map(d => `<option value="${d.id}">${esc(d.name)} (${d.pct}%)</option>`).join('');
   $('#c-disc').value = '';
   $('#c-cli').innerHTML = '<option value="">👤 Carregar cliente salvo…</option>' + S.clients.map(x => `<option value="${x.id}">${esc(x.cname)}</option>`).join('');
@@ -436,6 +478,7 @@ function renderResult() {
   $('#c-result').innerHTML = `
     <h2>Resultado</h2>
     ${L('Material', r.material, ` <small>(${r.grams.toLocaleString('pt-BR')} g)</small>`)}
+    ${r.insumoCost ? L('Insumos', r.insumoCost) : ''}
     ${L('Energia', r.energy, ` <small>(${r.kWh.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} kWh)</small>`)}
     ${r.machine ? L('Desgaste da máquina', r.machine) : ''}
     ${r.labor ? L('Mão de obra', r.labor) : ''}
@@ -464,6 +507,11 @@ document.addEventListener('input', e => {
     if (t.value && !dIds(c).includes(t.value)) c.discs = [...dIds(c), t.value];
     save(); renderCalc(); return;
   }
+  if (t.id === 'c-insel') {   // escolheu um insumo: entra com quantidade 1
+    if (t.value) c.ins = [...(c.ins || []), { id: t.value, q: '1' }];
+    save(); renderCalc(); return;
+  }
+  if (t.dataset && t.dataset.ii !== undefined) { c.ins[+t.dataset.ii].q = t.value; save(); renderResult(); return; }
   if (t.id === 'c-name') c.name = t.value;
   else if (t.id === 'c-printer') c.printer = t.value;
   else if (t.dataset && t.dataset.f) c[t.dataset.f] = t.value;
@@ -487,6 +535,17 @@ $('#c-discs').addEventListener('click', e => {
   const i = e.target.dataset.dx; if (i === undefined) return;
   S.calc.discs.splice(+i, 1); save(); renderCalc();
 });
+$('#c-ins').addEventListener('click', e => {
+  const i = e.target.dataset.ird; if (i === undefined) return;
+  S.calc.ins.splice(+i, 1); save(); renderCalc();
+});
+$('#i-add').onclick = () => {
+  const name = $('#i-name').value.trim(), price = num($('#i-price').value), qty = num($('#i-qty').value);
+  if (!name || price <= 0 || qty <= 0) { alert('Informe nome, valor pago e quantidade que veio.'); return; }
+  S.insumos.push({ id: uid(), name, price, qty }); save();
+  $('#i-name').value = ''; $('#i-price').value = ''; $('#i-qty').value = '';
+  renderCalc(); renderCfg();
+};
 // editing: id do orçamento em edição; draft: rascunho guardado antes de editar
 let editing = null, draft = null;
 const copyCalc = c => JSON.parse(JSON.stringify(c));
@@ -590,6 +649,9 @@ function renderCfg() {
   $('#cl-list').innerHTML = S.clients.length ? S.clients.map(x => `
     <div class="item"><div class="info"><b>${esc(x.cname)}</b><small>${esc([x.phone, x.email].filter(Boolean).join(' · ') || 'Sem contato')}</small></div>
     <button class="del" data-cdel="${x.id}">✕</button></div>`).join('') : '<div class="empty">Nenhum cliente salvo.</div>';
+  $('#ins-list').innerHTML = S.insumos.length ? S.insumos.map(x => `
+    <div class="item"><div class="info"><b>${esc(x.name)}</b><small>${brl(x.price / x.qty)}/un. · pago ${brl(x.price)} por ${x.qty.toLocaleString('pt-BR')} un.</small></div>
+    <button class="del" data-idel="${x.id}">✕</button></div>`).join('') : '<div class="empty">Nenhum insumo cadastrado.</div>';
   $('#p-list').innerHTML = S.printers.length ? S.printers.map(p => `
     <div class="item"><div class="info"><b>${esc(p.name)}</b><small>${p.watts} W</small></div>
     <button class="del" data-pdel="${p.id}">✕</button></div>`).join('') : '<div class="empty">Nenhuma impressora.</div>';
@@ -604,6 +666,13 @@ $('#p-add').onclick = () => {
 $('#cl-list').addEventListener('click', e => {
   const id = e.target.dataset.cdel; if (!id) return;
   if (confirm('Excluir este cliente da lista? Os orçamentos antigos não mudam.')) { S.clients = S.clients.filter(x => x.id !== id); save(); renderCfg(); }
+});
+$('#ins-list').addEventListener('click', e => {
+  const id = e.target.dataset.idel; if (!id) return;
+  if (!confirm('Excluir este insumo?')) return;
+  S.insumos = S.insumos.filter(x => x.id !== id);
+  S.calc.ins = (S.calc.ins || []).filter(l => l.id !== id);
+  save(); renderCfg(); renderCalc();
 });
 $('#p-list').addEventListener('click', e => {
   const id = e.target.dataset.pdel; if (!id) return;
@@ -841,6 +910,7 @@ async function exportPdf() {
         <tr><td>Frete</td><td class="r">${r.frete ? brl(r.frete) : '-'}</td></tr>
         <tr class="final"><td>Total final</td><td class="r">${brl(r.total)}</td></tr>
       </table>
+      ${r.insumos.length ? `<h3>Insumos</h3><table><tr><th>Insumo</th><th>Quantidade por peça</th><th class="r">Valor por peça</th></tr>${r.insumos.map(x => `<tr><td>${esc(x.name)}</td><td>${x.q.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</td><td class="r">${brl(x.cost)}</td></tr>`).join('')}</table>` : ''}
       ${c.photos.length ? `<h3>Fotos</h3><div class="pdf-photos">${c.photos.map(p => `<img src="${p}">`).join('')}</div>` : ''}
       <h3>Observações</h3>
       <ul>
