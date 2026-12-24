@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/arquivos.js: do arquivo do fatiador às placas do orçamento, fotos, e os avisos "Você já orçou" e "peso do STL". */
 (() => { 'use strict';
 const EH_FOTO = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name);

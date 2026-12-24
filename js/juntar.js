@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/juntar.js: datas de cada mudança (carimbar) e junção de dois aparelhos (juntar). Só dados, sem tela.
    Usa de util.js: semAcento. De calculo.js: acerta, vl, recebido, prender, LISTAS_PRECO. Prova: node provas/juntar.teste.js */
 const { LISTAS, UNICOS, FABRICA, retrato, carimbar, juntar } = (() => {
@@ -67,8 +67,8 @@ function juntar(A, B) {
   const vale = p => !(R.fora[p.id] > (R.alt[p.id] || 0)), dia = p => new Date(p.em).toDateString();
   function repetidos(o, x, y) {   // o mesmo dinheiro marcado nos dois aparelhos: mesmo valor e dia, e os dois juntos passam do combinado
     const so = (z, w) => o.pagtos.filter(p => (z.pagtos || []).some(q => q.id === p.id) && !(w.pagtos || []).some(q => q.id === p.id));
-    while (recebido(o) - vl(o) >= 0.01) {
-      const meus = so(x, y), dela = so(y, x), par = meus.flatMap(p => dela.filter(q => p.v > 0 && cent(p.v) === cent(q.v) && dia(p) === dia(q)).map(q => [p.id, q.id].sort())).sort((p, q) => p.join() < q.join() ? -1 : 1)[0];
+    for (;;) {
+      const sobra = recebido(o) - vl(o) >= 0.01, meus = so(x, y), dela = so(y, x), par = meus.flatMap(p => dela.filter(q => p.v > 0 && (sobra || cent(p.v) === cent(o.entrada || 0)) && cent(p.v) === cent(q.v) && dia(p) === dia(q)).map(q => [p.id, q.id].sort())).sort((p, q) => p.join() < q.join() ? -1 : 1)[0];
       if (!par) return;
       o.pagtos = o.pagtos.filter(p => p.id !== par[1]); R.fora[par[1]] = R.rel = depois;
     }

@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/util.js: o que todos usam e não depende de tela nem de dados. */
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];

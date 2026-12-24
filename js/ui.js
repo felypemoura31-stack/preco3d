@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/ui.js: rotas, telas, faixa do total, folhas, avisos, ações e peças de tela. Contrato: seção 6 do PLANO. */
 
 // ---------- Registros ----------

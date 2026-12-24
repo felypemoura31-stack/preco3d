@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/calculo.js: o preço. Só contas: lê S e devolve números; não mexe em tela, data nem gravação.
    Usa de util.js: num, cent, uid. Prova: node provas/calculo.teste.js (ouro.json, 600 casos, e os exemplos do PLANO). */
 

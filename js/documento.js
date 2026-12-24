@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/documento.js: o que o cliente recebe (publico), telefone, Pix, QR, PDF e imagem. Sem biblioteca, funciona offline. */
 (() => { 'use strict';
 const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' ');   // troca o espaço rígido por espaço comum
@@ -283,6 +283,7 @@ async function jpeg(src) {
 // 24 x 3,66 não é 87,80: quando a divisão não fecha, o unitário é declarado aproximado e vale o subtotal
 const fecha = p => cent(p.unit * p.qtd) === p.sub;
 const unitario = p => (fecha(p) ? '' : 'cerca de ') + brl(p.unit);
+const cadaDe = o => (o.aprox ? 'cerca de ' : '') + brl(o.cada);
 const abre = (f, src) => f(src).catch(() => null);   // foto que não abre fica de fora; o orçamento sai assim mesmo
 
 async function pdfOrcamento(p) {
@@ -344,17 +345,19 @@ function desenhaPdf(p, logo, fotos, alto) {
   };
   const tempoDe = (x, cada) => tempo(x.horas) + (x.porPeca || cada ? ' por peça' : '');   // cada: várias unidades numa linha só
   if (p.placas.length) {
-    const cols = [[E + 2, 74, p.qtd > 1 ? 'Placa (por unidade)' : 'Placa'], [E + 78, 42, 'Material'], [E + 154, 32, 'Tempo de impressão', 'd'], [D - 2, 28, 'Preço', 'd']];
+    const cols = [[E + 2, 74, p.opcoes ? p.qtd > 1 ? `Placa (por unidade, levando ${p.qtd})` : 'Placa (levando 1 unidade)' : p.qtd > 1 ? 'Placa (por unidade)' : 'Placa'], [E + 78, 42, 'Material'], [E + 154, 32, 'Tempo de impressão', 'd'], [D - 2, 28, 'Preço', 'd']];
     cabeca(cols); for (const x of p.placas) fileira(cols, [x.nome, x.material || '-', tempoDe(x), brl(x.preco)]);
-  } else if (p.opcoes) {
-    cabeca([[E + 2, 0, 'Escolha uma opção'], [E + 118, 0, 'Cada', 'd'], [E + 148, 0, 'Total', 'd']]); y += 1;
+  }
+  if (p.opcoes) {
+    if (p.placas.length) y += 3;
+    nova(27); cabeca([[E + 2, 0, 'Escolha uma opção'], [E + 118, 0, 'Cada', 'd'], [E + 148, 0, 'Total', 'd']]); y += 1;
     for (const [i, o] of p.opcoes.entries()) {
       nova(13); d.texto(E + 2, y, `${letra(i)}) ${o.nome}`, 11.5, { b: 1 }); if (o.desc) d.texto(E + 2, y + 4.8, quebra(o.desc, 88 * MM, 9)[0], 9, { c: CZ });
-      if (o.cada) d.texto(E + 118, y, brl(o.cada), 10, { al: 'd' }); d.texto(E + 148, y, brl(o.total), 12.5, { b: 1, al: 'd' });
+      if (o.cada) d.texto(E + 118, y, cadaDe(o), 10, { al: 'd' }); d.texto(E + 148, y, brl(o.total), 12.5, { b: 1, al: 'd' });
       if (zap) { d.ret(D - 32, y - 5, 32, 9); d.texto(D - 16, y + 0.8, 'QUERO ESTA', 9, { b: 1, c: '#ffffff', al: 'c' }); d.link(D - 32, y - 5, 32, 9, aprova(o)); }
       d.linha(E, y + 7.5, W); y += 14;
     }
-  } else {
+  } else if (!p.placas.length) {
     const cols = [[E + 2, 58, 'Descrição'], [E + 96, 34, 'Tempo de impressão', 'd'], [E + 117, 19, 'Quantidade', 'd'], [E + 154, 36, 'Preço unitário', 'd'], [D - 2, 28, 'Subtotal', 'd']];
     cabeca(cols); fileira(cols, [p.peca, tempoDe(p, p.qtd > 1), p.qtd.toLocaleString('pt-BR'), unitario(p), brl(p.sub)]);
   }
@@ -433,7 +436,8 @@ async function cartao(p) {
     const h = Math.min(92, 300 / p.opcoes.length);
     for (const [i, o] of p.opcoes.entries()) {
       x.fillStyle = '#000'; x.fillRect(40, y, 1000, h - 10);
-      txt(`${letra(i)}) ${o.nome}`, 70, y + h / 2 + 8, 38, { b: 1, c: '#fff', w: 460 }); if (o.cada) txt(`${brl(o.cada)} cada`, 720, y + h / 2 + 6, 28, { c: '#ccc', al: 'right' }); txt(brl(o.total), 1010, y + h / 2 + 12, 48, { b: 1, c: '#fff', al: 'right' }); y += h;
+      const cada = o.cada ? cadaDe(o) + ' cada' : ''; F(28);
+      txt(`${letra(i)}) ${o.nome}`, 70, y + h / 2 + 8, 38, { b: 1, c: '#fff', w: Math.min(460, 630 - x.measureText(cada).width) }); if (cada) txt(cada, 720, y + h / 2 + 6, 28, { c: '#ccc', al: 'right' }); txt(brl(o.total), 1010, y + h / 2 + 12, 48, { b: 1, c: '#fff', al: 'right' }); y += h;
     }
     y += 48;
   } else { x.fillStyle = '#000'; x.fillRect(40, y, 1000, 136); txt('Total', 76, y + 85, 44, { c: '#fff' }); txt(brl(p.total), 1004, y + 98, 84, { b: 1, c: '#fff', al: 'right', w: 780 }); y += 136 + 62; }

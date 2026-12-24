@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/extras.js: + Adicionar, uma folha por extra, a conta do dono e a tela Cliente. A conta vem pronta de compute(c). */
 (() => { 'use strict';
 const calc = () => orc().calc;

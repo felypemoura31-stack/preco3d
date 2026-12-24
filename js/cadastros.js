@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/cadastros.js: filamentos, insumos, descontos, clientes e impressoras: a lista em Ajustes e a folha de cada um. */
 (() => { 'use strict';
 const MATERIAIS = ['PLA', 'PLA+', 'PETG', 'ABS', 'ASA', 'TPU', 'Nylon', 'Outro'], ROLOS = [1000, 500, 250];

@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/envio.js: as mensagens, o WhatsApp e a tela Enviar. O que o cliente recebe vem de publico(h), em documento.js. */
 (() => { 'use strict';
 // Tudo é texto com {variável}
@@ -16,6 +16,7 @@ Posso colocar na fila?`,
 {faixas}
 
 Fica pronto em {prazo}
+Pra começar, {pct} de entrada no Pix. O resto, só na entrega
 Esse preço vale até {validade}
 
 Quantas você quer?`,
@@ -62,14 +63,14 @@ const dCurta = d => {   // "hoje", "amanhã" ou "02/01 (sábado)"
   return ['hoje', 'amanhã'][dif] || `${dia(d)} (${d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '')})`;
 };
 function variaveis(p) {
-  const opcao = (o, antes, depois = '') => `*${antes}${o.nome}:* ${dinheiro(o.total)}${o.cada ? ` (${dinheiro(o.cada)} cada)` : ''}${depois}`;
+  const opcao = (o, antes, depois = '') => `*${antes}${o.nome}:* ${dinheiro(o.total)}${o.cada ? ` (${o.aprox ? 'cerca de ' : ''}${dinheiro(o.cada)} cada)` : ''}${depois}`;
   return {
     nome: p.cliente.chama, peca: p.peca, n: p.n, total: dinheiro(p.total),
     item: plural(p.qtd, 'unidade', 'unidades') + (p.material.length ? ' em ' + lista(p.material) : ''),
     cada: p.frete ? '(com frete)' : p.qtd > 1 && !p.descontos.length ? `(${cent(p.unit * p.qtd) === p.sub ? '' : 'cerca de '}${dinheiro(p.unit)} cada)` : ' ',
     prazo: p.prazo ? `até ${plural(p.prazo, 'dia útil', 'dias úteis')}${p.entrada ? ' depois da entrada' : ''}` : '',
     previsao: p.prazo ? dCurta(maisUteis(p.data, p.prazo)) : '', validade: p.validade ? dCurta(p.validade) : '',
-    entrada: p.entrada ? dinheiro(p.entrada) : '', resto: p.total - p.pago > 0.004 ? dinheiro(p.total - p.pago) : '', pago: dinheiro(p.pago || p.total), entregue: p.entregue || '',
+    entrada: p.entrada ? dinheiro(p.entrada) : '', pct: p.entrada ? p.loja.entrada + '%' : '', resto: p.total - p.pago > 0.004 ? dinheiro(p.total - p.pago) : '', pago: dinheiro(p.pago || p.total), entregue: p.entregue || '',
     retirada: p.loja.retirada, endereco: p.cliente.endereco, avaliacao: p.loja.avaliacao,
     faixas: (p.opcoes || []).map(o => opcao(o, '')).join('\n'),
     opcoes: (p.opcoes || []).map((o, i) => opcao(o, 'ABCDEF'[i] + ') ', o.desc ? '. ' + o.desc : '')).join('\n')
@@ -104,7 +105,7 @@ async function abrirZap(fone, texto) {
 // ---------- Imagem e PDF prontos antes do toque: o navegador só deixa compartilhar logo depois dele ----------
 let feito = {};
 function montar(h) {
-  const chave = JSON.stringify([h.id, h.calc, S.loja, dia(new Date())]); if (feito.chave === chave) return feito;
+  const chave = JSON.stringify([h.id, publico(h).entrada, h.calc, S.loja, dia(new Date())]); if (feito.chave === chave) return feito;
   if (feito.url) URL.revokeObjectURL(feito.url);
   const f = feito = { chave }, avisa = (k, file) => { f[k] = file; if (f !== feito) return; if (k === 'img') f.url = URL.createObjectURL(file); if (orc() === h && lerRota().passo === 'enviar') redesenhar(); };
   f.imagem = imagemDe(h); f.pdf = f.imagem.catch(() => {}).then(() => pdfDe(h));
@@ -143,7 +144,7 @@ async function pode(h) {   // antes de qualquer envio
   return !n || await perguntar({ titulo: n === 1 ? '1 placa ainda é estimada.' : `${n} placas ainda são estimadas.`, opcoes: [[true, 'Mandar assim'], [false, 'Voltar']] }) === true;
 }
 const guardar = h => h.rasc && mexer('', () => concluirOrc(h));
-const marcar = h => mexer('Marcado como enviado.', () => { if (!concluirOrc(h)) return false; h.envEm = new Date().toISOString(); });
+const marcar = h => mexer('Marcado como enviado.', () => { if (!concluirOrc(h)) return false; h.envEm = new Date().toISOString(); const v = publico(h).validade; h.ate = v ? v.toISOString() : ''; });   // ate: a data dita ao cliente, para o lembrete não seguir o ajuste novo
 const baixou = (h, file, qual) => { baixar(file); guardar(h); avisar(qual === 'pdf' ? 'Baixei o PDF. Anexe na conversa.' : 'Baixei a imagem. Anexe na conversa.'); };
 
 acao('envio.abrir', async () => { const h = orc(); if (await pode(h) && await abrirZap(h.calc.phone, textoDe(h))) marcar(h); });

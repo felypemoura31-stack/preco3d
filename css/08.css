@@ -1,1 +1,13 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
+/* css/08.css: Pix, Hoje, "O cliente achou caro?" e quantidades */
+.venda-qr{display:block;width:100%;max-width:320px;margin:16px auto;border-radius:8px;forced-color-adjust:none}   /* sempre preto no branco: no escuro o banco não lê invertido */
+.venda-valor{font-size:min(2.25rem,11vw);font-weight:800;text-align:center}.venda-nome{text-align:center;overflow-wrap:anywhere}
+.venda-entrada,.venda-ajuda{margin-top:8px}
+.venda-hoje h2{margin-top:0}
+.venda-item{padding-bottom:8px;border-bottom:1px solid var(--linha)}.venda-item .linha{min-height:48px;padding:8px 0 4px;border-bottom:0}
+.venda-item:last-child{border-bottom:0;padding-bottom:0}
+.venda-bts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.venda-bts .bt{width:auto;min-height:48px;font-size:1rem}
+.venda-qtds{margin-top:16px}
+.venda-caro summary{list-style:none;cursor:pointer}.venda-caro summary::-webkit-details-marker{display:none}.venda-caro[open] summary::after{content:"−"}
+.venda-caro h2{margin-top:16px;font-size:1rem}
+.venda-qtds .contas dd{white-space:normal;text-align:right}   /* letra a 200%: "R$ 55,17 cada, R$ 2.758,70" quebra em vez de sair da folha */

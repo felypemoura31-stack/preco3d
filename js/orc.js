@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/orc.js: a vida de um orçamento: rascunho, guardar, corrigir, repetir. As telas ficam nos outros arquivos. */
 const orc = () => S.history.find(h => h.id === lerRota().id) || null;
 const pedidoDo = h => S.orders.find(o => o.budgetId === h.id && !o.cancelado);
@@ -45,7 +45,7 @@ function corrigirOrc(id) {   // devolve o rascunho de correção; o original só
 function repetirOrc(id) {
   const v = S.history.find(h => h.id === id); if (!v?.calc) return null;
   const c = structuredClone(v.calc);
-  for (const k of ['fixado', 'pressa', 'prazo', 'validade', 'semCli', 'antes']) delete c[k];
+  for (const k of ['fixado', 'pressa', 'prazo', 'validade', 'semCli', 'antes', 'entrada']) delete c[k];
   Object.assign(c, { cname: '', phone: '', email: '', addr: '', discs: [], frete: '', target: '' });
   c.plates.forEach(p => { p.id = uid(); });
   if (congelado(c)) c.antes = structuredClone(c.base);

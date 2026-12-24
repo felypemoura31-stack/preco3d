@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/leitor.js: lê G-code (Bambu, Orca, Prusa, Creality, Cura), 3MF fatiado ou não e STL. Sem biblioteca e sem tocar em S.
    O mesmo arquivo roda na página e dentro de um Worker (veja o fim). Provado em 257 .gcode, 122 .3mf e STL do dono. */
 (() => { 'use strict';

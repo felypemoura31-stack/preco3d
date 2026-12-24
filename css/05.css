@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 .ped-item{border-bottom:1px solid var(--linha);padding-bottom:12px}.ped-item .linha{border-bottom:0}
 .linha .ped-etapas{display:block}.ped-etapas .etq{display:block!important}.ped-etapas:empty{display:none!important}
 .ped-bts{display:flex;gap:8px}.ped-bts .bt{flex:1}

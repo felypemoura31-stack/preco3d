@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/migrar.js: estado inicial, migração dos dados antigos e a cópia do orçamento que vai para o pedido. Só dados, sem tela.
    Usa de util.js: uid, num, cent, semAcento. De calculo.js: compute, faltas, dIds, normPlates, baseDoResultado, NEUTRO. De juntar.js: FABRICA.
    Prova: node provas/migrar.teste.js */

@@ -1,6 +1,6 @@
 /* MUDOU QUALQUER ARQUIVO? Rode "node publicar.js" antes de publicar. Sem isso o celular de quem já usa o app NÃO atualiza:
    ele só baixa de novo quando VERSAO muda, e recusa a versão nova se um js ou css não trouxer a mesma VERSAO na primeira linha. */
-const VERSAO = '20261224-090526';
+const VERSAO = '20261224-093049';
 const CACHE = 'preco3d-' + VERSAO;
 const COM_VERSAO = ["index.html","css/app.css","css/01.css","css/02.css","css/03.css","css/04.css","css/05.css","css/06.css","css/07.css","css/08.css","js/util.js","js/calculo.js","js/juntar.js","js/migrar.js","js/dados.js","js/ui.js","js/orc.js","js/leitor.js","js/arquivos.js","js/aparelhos.js","js/peca.js","js/extras.js","js/documento.js","js/envio.js","js/contas.js","js/pedidos.js","js/caixa.js","js/orcamentos.js","js/cadastros.js","js/ajustes.js","js/estoque.js","js/venda.js","js/inicio.js"];   // cada um traz a VERSAO escrita dentro; publicar.js preenche a partir do index.html
 const ARQUIVOS = [...COM_VERSAO, 'manifest.webmanifest', 'icon.svg', 'logo.png'];

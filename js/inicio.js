@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/inicio.js: último arquivo. Abre o app, trata dado que não abre e versão nova. */
 
 // ---------- Os dados não abriram ----------

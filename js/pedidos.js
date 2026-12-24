@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/pedidos.js: aprovar, a tela Pedidos, a folha de um pedido e a de receber. */
 (() => { 'use strict';
 const achado = id => S.orders.find(o => o.id === id);
@@ -9,7 +9,15 @@ const doOrc = o => S.history.find(h => h.id === o.budgetId);
 // ---------- Aprovar e atualizar ----------
 function aprovar(h) {
   const ja = pedidoDo(h); if (ja) return folhaPedido(ja.id);
+  const c = h.calc, qs = c && !num(c.target) && c.faixas || [];   // proposta com várias quantidades: sem saber qual, o pedido sairia com o valor errado
+  if (!qs.length) return criar(h);
+  return perguntar({ titulo: 'Quantas ele quis?', opcoes: qs.map(q => [q, `${plural(q, 'peça', 'peças')}, ${brl(compute({ ...c, qty: q }).total)}`, 'borda']) }).then(q => {
+    const x = doOrc({ budgetId: h.id }); if (q && x) return pedidoDo(x) ? folhaPedido(pedidoDo(x).id) : criar(x, q);
+  });
+}
+function criar(h, qtd) {
   const foi = mexer('Pedido criado.', () => {
+    if (qtd) { h.calc.qty = qtd; delete h.calc.faixas; h.r = compute(h.calc); }
     if (h.rasc && !concluirOrc(h)) return false;
     const copia = copiaParaPedido(h), o = { id: uid(), budgetId: h.id, approved: new Date().toISOString(), pronto: false, entregue: false, pago: false, ...copia, valor: copia.total };
     delete h.st; S.orders.push(o); mudou(o, 'criado');
@@ -22,6 +30,7 @@ function atualizarPedido(o, h) {   // a base chama dentro do mexer dela
   const ficam = new Set(novo.placas.map(p => p.id));
   novo.placas.forEach((p, i) => { if (!velhas.includes(p.id) && velhas[i] && !ficam.has(velhas[i])) p.id = velhas[i]; });   // placa que já era do pedido segue com o id dela, mesmo se outra saiu antes
   Object.assign(o, novo, { valor: acompanha ? novo.total : combinado }); if (acompanha && o.pagtos) { semEra(o); acerta(o); }
+  if (o.entrada && !recebido(o)) mudou(o, 'criado');   // a entrada acompanha o valor novo
   return acompanha || Math.abs(combinado - novo.total) < 0.01 ? '' : `Pedido atualizado. O valor combinado continua ${brl(combinado)}.`;
 }
 
@@ -62,7 +71,11 @@ acao('ped.concluidos', () => folha({ titulo: 'Concluídos', corpo: () => S.order
 acao('ped.abrir', d => folhaPedido(d.id));
 acao('ped.marca', d => { const o = achado(d.id); if (!o || o[d.campo]) return;
   mexer(`Marcado como ${d.campo}.`, () => { o[d.campo] = true; o[d.campo + 'Em'] = new Date().toISOString(); mudou(o, d.campo); }); });
-acao('ped.cobrar', d => { const o = achado(d.id); return abrirZap(o.fone, mensagem('cobrar', publicoPedido(o))); });
+async function avisa(id, qual) {   // abre a conversa e anota, para a linha sair de Hoje
+  const o = achado(id);
+  if (await abrirZap(o.fone, mensagem(qual, publicoPedido(o)))) mexer('Marcado como avisado.', () => { const o = achado(id); if (!o) return false; o.avisos = { ...o.avisos, [qual]: new Date().toISOString() }; });
+}
+acao('ped.cobrar', d => avisa(d.id, 'cobrar'));
 
 // ---------- Recebi (e corrigir um pagamento) ----------
 const guardaPagtos = o => { o.pagtos = pagtos(o).map(p => ({ id: uid(), ...p })); return o.pagtos; };   // pedido antigo só com "pago" passa a ter a lista
@@ -72,11 +85,11 @@ function folhaReceber(id, i) {
   folha({ titulo: p ? 'Pagamento' : 'Recebi', corpo: corpoReceber, rodape: () => botao(rotuloReceber(), 'ped.guardaRecebi', { tipo: 'cheio' }) });
 }
 const tudo = () => cent(aReceber(achado(form.id)));
-const valorRecebi = () => form.qual === 'tudo' ? tudo() : form.qual === 'metade' ? cent(tudo() / 2) : cent(num(form.v));
+const valorRecebi = () => form.qual === 'tudo' ? tudo() : form.qual === 'entrada' ? cent(achado(form.id).entrada) : form.qual === 'metade' ? cent(tudo() / 2) : cent(num(form.v));
 const rotuloReceber = () => !achado(form.id) ? 'Recebi' : form.i !== undefined ? 'Guardar pagamento' : 'Recebi' + (valorRecebi() ? ' ' + brl(valorRecebi()) : '');
 function corpoReceber() {
   const o = achado(form.id); if (!o) return '';
-  const ops = [['tudo', 'Tudo, ' + brl(tudo())], !recebido(o) && ['metade', 'Metade, ' + brl(cent(tudo() / 2))], ['outro', 'Outro valor']].filter(Boolean);
+  const ops = [['tudo', 'Tudo, ' + brl(tudo())], !recebido(o) && (!o.pronto && o.entrada > 0 && o.entrada < tudo() ? ['entrada', 'Entrada, ' + brl(o.entrada)] : ['metade', 'Metade, ' + brl(cent(tudo() / 2))]), ['outro', 'Outro valor']].filter(Boolean);
   return html`<p class="apoio">${[o.name, o.client].filter(Boolean).join(', ')}</p>${form.i === undefined ? fichas({ rotulo: 'Quanto?', valor: form.qual, opcoes: ops, ac: 'ped.quanto' }) : ''}
     ${form.qual === 'outro' ? campo({ nome: 'ped-quanto', rotulo: 'Valor (R$)', tipo: 'dinheiro', valor: form.v, ac: 'ped.valorRecebi' }) : ''}${fichasDia(form)}`;
 }
@@ -135,7 +148,7 @@ function corpo(o) {
     <div class="pilha">${o.pronto && !fixo ? botao('Avisar que ficou pronto', 'ped.avisar', { d }) : ''}${h ? botao('Ver orçamento', 'ped.orcamento', { d }) : ''}${fixo ? '' : botao('Cancelar pedido', 'ped.cancelar', { tipo: 'perigo', d })}</div></div>`;
 }
 acao('ped.conversa', d => abrirZap(achado(d.id).fone, ''));
-acao('ped.avisar', d => { const o = achado(d.id); return abrirZap(o.fone, mensagem('pronto', publicoPedido(o))); });
+acao('ped.avisar', d => avisa(d.id, 'pronto'));
 acao('ped.orcamento', d => folhaOrcamento(achado(d.id).budgetId));
 acao('ped.desmarca', d => { mexer({ pronto: 'Pronto desmarcado.', entregue: 'Entregue desmarcado.', pago: 'Pago desmarcado.' }[d.campo], () => {
   const o = achado(d.id), tira = k => { o[k] = false; o[k + 'Em'] = null; mudou(o, k); };

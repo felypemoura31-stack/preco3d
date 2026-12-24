@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/contas.js: contas dos pedidos e do caixa, sem tela. Testadas em ferramentas/i06_contas.js e t05_pedidos.js */
 (() => { 'use strict';
 const falta = aReceber, ultimo = ultimoPagto, c2 = cent;

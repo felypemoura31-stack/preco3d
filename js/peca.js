@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/peca.js: telas Peça (uma pergunta por vez) e Preço, e as folhas da placa, do nome, da quantidade e do filamento. */
 (() => { 'use strict';
 const MATERIAIS = ['PLA', 'PLA+', 'PETG', 'ABS', 'ASA', 'TPU', 'Nylon', 'Outro'];
@@ -23,7 +23,7 @@ function ordenados(arq) {
   return uso.map(f => [nota(f), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
 const achados = arq => { const q = semAcento(busca).trim(), l = ordenados(arq).filter(f => semAcento(f.name + ' ' + f.material).includes(q));
-  return l.length ? aosPoucos(l, f => linha({ titulo: f.name, apoio: [brl(f.price / f.weight * 1000) + ' o quilo', ...usar('filamento.apoio', f)].join(', '), hexa: f.color || 'none', ac: 'peca.escolhe', d: { f: f.id } }), 'fil') : html`<p class="apoio">Nenhum filamento com esse nome.</p>`; };
+  return l.length ? aosPoucos(l, f => linha({ titulo: f.name, apoio: [brl(f.price / f.weight * 1000) + ' o quilo', ...usar('filamento.apoio', f)].filter(Boolean).join('. '), hexa: f.color || 'none', ac: 'peca.escolhe', d: { f: f.id } }), 'fil') : html`<p class="apoio">Nenhum filamento com esse nome.</p>`; };
 let arqDaLista = null, escolheu = null;   // a lista aparece na folha e na tela Peça; o toque chama quem a abriu
 const listaFil = (arq, atual) => { arqDaLista = arq; return html`${S.filaments.length > 8 ? campo({ nome: 'peca-busca', rotulo: 'Procurar', valor: busca, ac: 'peca.busca' }) : ''}<div class="peca-fil" data-atual="${atual || ''}">${achados(arq)}</div>${linha({ titulo: '+ Filamento novo', ac: 'peca.filNovo' })}`; };
 digitou('peca.busca', (v, d, el) => { busca = el.value; $('.peca-fil', el.closest('#folha,#tela')).innerHTML = achados(arqDaLista) + ''; });

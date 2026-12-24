@@ -1,4 +1,4 @@
-/* v:20261224-090526 */
+/* v:20261224-093049 */
 /* js/aparelhos.js: Ajustes, "PC e celular" e "Cópia de segurança". Quem junta é dados.js; aqui só se pergunta e se conta. */
 (() => { 'use strict';
 const NOMES = {   // lista: [um, vários, terminação]
