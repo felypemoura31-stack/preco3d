@@ -1,0 +1,10 @@
+/* v:20261224-090526 */
+/* css/03.css: + Adicionar, folha da conta e tela Cliente */
+.extra-lista .linha .num{max-width:60%;white-space:normal;text-align:right;overflow-wrap:anywhere}
+.extra-lado{display:flex;align-items:flex-end;gap:12px}.extra-lado .campo{flex:1;min-width:0}
+.extra-lado output{min-width:88px;min-height:56px;display:grid;place-items:center end;font-weight:600}
+.extra-frase{margin-top:12px;font-size:1.125rem}
+.extra-foto{display:grid;justify-items:center}
+.folha .extra-grupo{margin-top:16px;font-size:.875rem;color:var(--suave)}
+.extra-abre::after{content:"+";flex:none;width:24px;font-size:1.5rem;line-height:1;text-align:center}.extra-abre[aria-expanded=true]::after{content:"−"}
+[data-parte=clientes]{margin-top:12px}

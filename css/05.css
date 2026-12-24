@@ -1,0 +1,18 @@
+/* v:20261224-090526 */
+.ped-item{border-bottom:1px solid var(--linha);padding-bottom:12px}.ped-item .linha{border-bottom:0}
+.linha .ped-etapas{display:block}.ped-etapas .etq{display:block!important}.ped-etapas:empty{display:none!important}
+.ped-bts{display:flex;gap:8px}.ped-bts .bt{flex:1}
+.ped-par{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid var(--linha)}.ped-par .linha{flex:1 1 8rem;min-width:0;border-bottom:0}
+.ped-placa{padding-bottom:10px;border-bottom:1px solid var(--linha)}.ped-placa .linha{border-bottom:0;padding-bottom:4px}
+.ped-mat{display:flex;align-items:center;gap:8px;padding:4px 0}
+.ped-folha h2{margin-top:24px}
+.cx-mes{display:flex;align-items:center;justify-content:center;min-height:56px}.cx-mes b{flex:1;text-align:center;font-size:1.125rem}
+.cx-mes .ic{font-size:1.5rem}.cx-mes .ic:disabled{opacity:.3;cursor:default}
+.cx-grande{font-size:min(2.25rem,11vw);font-weight:800;line-height:1.2;letter-spacing:-.02em}
+.cx-cols{display:flex;height:128px;margin:16px 0 8px}
+.cx-col{flex:1;max-width:80px;min-width:0;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;border-radius:8px;font-size:.875rem;color:var(--suave)}
+.cx-plot{position:relative;flex:1;background:linear-gradient(var(--contorno),var(--contorno)) 0 var(--zero)/100% 1px no-repeat}
+.cx-plot i{position:absolute;left:50%;width:24px;margin-left:-12px;background:var(--contorno);border-radius:4px}
+.cx-col[aria-pressed=true]{color:var(--tinta);font-weight:700}.cx-col[aria-pressed=true] i{background:var(--tinta)}
+.cx-mais summary{min-height:48px;padding:12px 0;font-weight:600;cursor:pointer}
+.cx-cat{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}

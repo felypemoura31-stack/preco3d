@@ -1,0 +1,12 @@
+/* v:20261224-090526 */
+.envio-previa{display:flex;align-items:flex-start;gap:12px;margin-top:12px}
+.envio-previa>button{flex:none;width:36%;max-width:200px;aspect-ratio:4/5;padding:0;border:1px solid var(--contorno);border-radius:8px;overflow:hidden;background:var(--campo)}
+.envio-previa img{display:block;width:100%}
+.envio-previa>div{flex:1;min-width:0}
+.envio-texto{font-size:.875rem;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
+.envio-previa .bt{padding-left:0}
+.envio-botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.envio-botoes .bt{flex:1 1 140px;width:auto;font-size:1rem}
+.envio-grande{display:block;width:100%}
+#folha:has([name=texto],[name=modelo]) textarea{min-height:240px}
+@media (min-width:700px){.envio-texto{font-size:1rem}}

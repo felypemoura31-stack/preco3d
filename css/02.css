@@ -1,0 +1,14 @@
+/* v:20261224-090526 */
+/* css/02.css: telas Peça e Preço */
+.peca-nome{display:block;width:100%;min-height:48px;margin:-9px 0;padding:0;font:inherit;text-align:left;overflow-wrap:anywhere}
+.peca-qtd{margin:12px 0 8px}
+.peca-qtd button:disabled{opacity:.45;cursor:default}
+.qtd .peca-n{min-width:88px;padding:0 8px;border:0;font-size:1rem}
+.peca-fil .hex{order:-1}
+.peca-do{margin-top:8px;font-size:1rem}.peca-do .hex{width:20px;height:18px;margin-left:6px;vertical-align:-3px}
+.peca-nome u{text-underline-offset:4px;text-decoration-thickness:2px}
+.peca-qual{display:flex;align-items:center;gap:12px;margin-top:16px}.peca-qual~.peca-qual{margin-top:32px}
+.peca-placas .hex+.hex{margin-left:-26px}   /* até 4 cores, uma sobre a outra, para caber o texto */
+.peca-foto{display:block;width:100%;max-height:260px;margin-top:8px;object-fit:contain;border-radius:var(--raio);background:var(--campo)}
+.peca-botoes{display:flex;gap:8px;margin-top:12px}.peca-botoes .bt{flex:1;padding:8px}
+.peca-placas .linha .etq{display:block}   /* cada aviso na sua linha: "Falta a foto" não quebra no meio */

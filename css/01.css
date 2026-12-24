@@ -1,0 +1,7 @@
+/* v:20261224-090526 */
+/* css/01.css: PC e celular, cópias e a folha de receber */
+.arq-lista{margin:0;padding:0;list-style:none;font-size:1.125rem}.arq-lista li{padding:8px 0}
+.arq-duvida{margin-top:20px}.arq-duvida .ficha{overflow-wrap:anywhere}
+.arq-frase{margin-top:8px}
+.arq-copia{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--linha)}.arq-copia .linha{flex:1;min-width:0;border:0}.arq-copia .bt{width:auto;flex:none}
+.arq-fim{margin-top:24px}

@@ -1,0 +1,11 @@
+/* v:20261224-090526 */
+.lista-novidade p+p{margin-top:8px}.lista-novidade .bt{margin-top:12px}
+.lista-resumo{margin-top:12px;font-size:1.125rem}.lista-resumo .num{font-size:1.5rem}
+.lista-menores{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:8px}
+.aj-cores .fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.5rem,1fr))}
+.aj-cores .ficha{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 2px;border-color:transparent;border-radius:var(--raio);font-size:.875rem}
+.aj-cores .ficha:last-child{border-color:var(--contorno)}
+.aj-cores i{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--contorno)}
+.aj-vivo{margin-top:12px;font-weight:600}
+.aj-solto{margin-top:8px}.aj-versao{margin-top:24px}
+.topo .ic:first-child{margin-left:0}   /* contorno: na base o Voltar de Ajustes ia para a direita */

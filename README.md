@@ -11,11 +11,11 @@ App web (PWA) para calcular o preço de peças impressas em 3D. Funciona no celu
 - **Lucro** (%) sobre o custo total
 - **Taxa/imposto** (%) descontada do preço final
 
-## Publicar no GitHub Pages
+## Publicar uma mudança
 
-1. Crie um repositório no GitHub (ex.: `preco3d`) e envie estes arquivos para a branch `main`.
-2. Em **Settings → Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-3. Em ~1 minuto o app estará em `https://SEU-USUARIO.github.io/preco3d/`.
+1. Depois de mudar qualquer arquivo, rode `node publicar.js`. Ele roda as provas do cálculo e carimba a versão nova. **Sem isso, quem já usa o app não recebe a mudança.**
+2. Envie para a branch `main` pelos nomes dos arquivos (nunca `git add -A`: há pastas de outros projetos aqui). O `sw.js` tem de ir junto.
+3. O GitHub Pages publica sozinho em alguns minutos.
 
 ## Instalar no celular
 
@@ -24,4 +24,4 @@ App web (PWA) para calcular o preço de peças impressas em 3D. Funciona no celu
 
 ## Dados
 
-Ficam salvos no navegador de cada aparelho (localStorage). Use **Config → Exportar/Importar** para levar os dados para outro dispositivo.
+Ficam só no navegador de cada aparelho. Para levar de um aparelho a outro, ou guardar uma cópia: **Ajustes → PC e celular** e **Ajustes → Cópia de segurança**.
