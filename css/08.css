@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* css/08.css: Pix, Hoje, "O cliente achou caro?" e quantidades */
 .venda-qr{display:block;width:100%;max-width:320px;margin:16px auto;border-radius:8px;forced-color-adjust:none}   /* sempre preto no branco: no escuro o banco não lê invertido */
 .venda-valor{font-size:min(2.25rem,11vw);font-weight:800;text-align:center}.venda-nome{text-align:center;overflow-wrap:anywhere}

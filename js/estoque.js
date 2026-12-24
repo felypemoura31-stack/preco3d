@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/estoque.js: quanto resta de cada filamento e insumo. Guarda só a última certeza (S.contagens) e calcula o resto pelos pedidos prontos.
    Nunca muda preço sozinho nem impede nada; sem nenhuma contagem, só existem os dois botões do cadastro. Prova: ferramentas/t07_estoque.js */
 (() => { 'use strict';

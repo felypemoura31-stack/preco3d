@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/documento.js: o que o cliente recebe (publico), telefone, Pix, QR, PDF e imagem. Sem biblioteca, funciona offline. */
 (() => { 'use strict';
 const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\s/g, ' ');   // troca o espaço rígido por espaço comum

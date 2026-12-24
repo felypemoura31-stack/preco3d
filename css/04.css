@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 .envio-previa{display:flex;align-items:flex-start;gap:12px;margin-top:12px}
 .envio-previa>button{flex:none;width:36%;max-width:200px;aspect-ratio:4/5;padding:0;border:1px solid var(--contorno);border-radius:8px;overflow:hidden;background:var(--campo)}
 .envio-previa img{display:block;width:100%}

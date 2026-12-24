@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/pedidos.js: aprovar, a tela Pedidos, a folha de um pedido e a de receber. */
 (() => { 'use strict';
 const achado = id => S.orders.find(o => o.id === id);

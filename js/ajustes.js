@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/ajustes.js: a tela Ajustes, Meu preço, Minha loja, Arquivos sem fatiar, Lixeira e "Onde foi parar cada coisa". */
 (() => { 'use strict';
 const curto = n => brl(n).replace(',00', '');

@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 .est-bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.est-bts .bt{flex:1 1 8rem;width:auto}
 .nota .est-bts{margin-top:0}
 .est-fechados{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-weight:600}.est-fechados .qtd{margin-top:0}.est-fechados .qtd span{min-width:48px}.est-fechados button:disabled{opacity:.3}

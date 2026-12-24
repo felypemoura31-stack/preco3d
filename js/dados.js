@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/dados.js: abrir, salvar, desfazer, fotos, cópias, lixeira e arquivo de troca.
    Regra de ouro: na dúvida, não grava por cima. Provas: ferramentas/base_dados.js e base_migracao.js */
 const KEY = 'preco3d.v1', J = JSON.stringify;

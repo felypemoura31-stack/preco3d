@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/cadastros.js: filamentos, insumos, descontos, clientes e impressoras: a lista em Ajustes e a folha de cada um. */
 (() => { 'use strict';
 const MATERIAIS = ['PLA', 'PLA+', 'PETG', 'ABS', 'ASA', 'TPU', 'Nylon', 'Outro'], ROLOS = [1000, 500, 250];
@@ -18,7 +18,7 @@ const DEF = {
     confere: x => { x.name = x.name.trim() || `${x.material === 'Outro' ? 'Filamento' : x.material} ${nomeCor(x.color)}`.trim(); return [falta(x, 'price', 'Falta o preço do rolo.'), falta(x, 'weight', 'Falta o peso do rolo.')]; },
     corpo: f => {
       const mat = ver(f, 'material') || 'PLA', cor = ver(f, 'color') || '', doze = CORES.slice(0, 12), outra = f.outraCor ?? (cor && !doze.some(([, h]) => h.toLowerCase() === cor.toLowerCase())), peso = num(ver(f, 'weight')), outro = f.outroPeso ?? !ROLOS.includes(peso);
-      return [c(f, 'name', 'Nome', 'texto', { dica: 'PLA Preto' }), c(f, 'price', 'Preço do rolo (R$)', 'dinheiro', { ajuda: semMudar(f) }),
+      return [c(f, 'name', 'Nome', 'texto', { dica: (f.material || 'PLA') + ' Preto' }), c(f, 'price', 'Preço do rolo (R$)', 'dinheiro', { ajuda: semMudar(f) }),
         fichas({ rotulo: 'Peso', valor: outro ? 'outro' : peso, opcoes: [[1000, '1 kg'], [500, '500 g'], [250, '250 g'], ['outro', 'Outro']], ac: 'aj.peso' }), outro && c(f, 'weight', 'Peso em gramas', 'numero'),
         escolha({ nome: 'material', rotulo: 'Material', valor: mat, opcoes: [...new Set([...MATERIAIS, mat])].map(m => [m, m]), ac: 'aj.campo' }),
         html`<div class="aj-cores">${fichas({ rotulo: 'Cor', valor: outra ? 'outra' : cor.toUpperCase(), opcoes: [...doze.map(([n, h]) => [h.toUpperCase(), html`<i style="background:${h}"></i>${n}`]), ['outra', 'Outra cor']], ac: 'aj.cor' })}</div>`,

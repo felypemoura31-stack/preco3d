@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/venda.js: Pix e entrada, a lista Hoje, "O cliente achou caro?" e várias quantidades na mesma proposta. Só ganchos e a tela ajustes/pix.
    Para o cliente vai apenas o que o gancho 'publico' põe em p. Prova: ferramentas/t08_venda.js */
 (() => { 'use strict';

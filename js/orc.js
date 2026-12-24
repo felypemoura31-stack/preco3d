@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/orc.js: a vida de um orçamento: rascunho, guardar, corrigir, repetir. As telas ficam nos outros arquivos. */
 const orc = () => S.history.find(h => h.id === lerRota().id) || null;
 const pedidoDo = h => S.orders.find(o => o.budgetId === h.id && !o.cancelado);

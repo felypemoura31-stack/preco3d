@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* css/app.css: tudo o que as telas usam. Classe nova só no arquivo do módulo, com prefixo dele. Medidas e contrastes testados (08-simplicidade). */
 /* ---- base: cores, letra, espaço ---- */
 :root{
@@ -81,6 +81,8 @@ dialog.folha:has(footer:not(:empty)){padding-bottom:0}
   main,.abas,.acoes,.faixa,.passos,.topo{max-width:640px;margin-inline:calc(50% - 542px) auto}
   dialog.folha{inset:0 calc(50% - 542px) 0 auto;width:420px;height:100dvh;max-height:none;margin:0;border-radius:0;border-left:1px solid var(--linha)}
 }
+#lado{display:none}
+@media (min-width:1100px){#lado:not([hidden]){display:block;position:fixed;inset:0 calc(50% - 542px) 0 auto;width:420px;padding:72px 24px 24px;overflow:auto}#lado img{display:block;width:100%;margin-top:8px;border:1px solid var(--linha);border-radius:12px}}   /* a folha abre por cima */
 @media (prefers-reduced-motion:no-preference){
   dialog.folha[open]{animation:sobe .2s cubic-bezier(.2,0,0,1)}
   @keyframes sobe{from{transform:translateY(24%);opacity:.4}}

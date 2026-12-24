@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/aparelhos.js: Ajustes, "PC e celular" e "Cópia de segurança". Quem junta é dados.js; aqui só se pergunta e se conta. */
 (() => { 'use strict';
 const NOMES = {   // lista: [um, vários, terminação]
@@ -78,7 +78,7 @@ let lista = '';
 tela('ajustes/copias', { titulo: 'Cópia de segurança',
   desenha: () => html`<div class="pilha">${botao('Baixar cópia', 'arq.baixar', { tipo: 'cheio' })}${botao('Abrir cópia', 'arq.receber')}</div><h2>Cópias automáticas</h2><div id="arq-copias">${lista}</div><div class="pilha arq-fim">${botao('Trocar tudo pela cópia', 'arq.trocar', { tipo: 'texto' })}</div>`,
   pronto: () => copias().then(cs => {
-    lista = cs.length ? html`${cs.map(c => html`<div class="arq-copia">${linha({ titulo: maiuscula(quando(c.em)), apoio: plural(c.n, 'orçamento', 'orçamentos') })}${botao('Voltar para esta', 'arq.voltar', { tipo: 'texto', d: { chave: c.chave, em: c.em } })}</div>`)}` : html`<p class="apoio">Ainda não há nenhuma. O app faz sozinho, uma por dia.</p>`;
+    lista = cs.length ? html`${cs.map(c => html`<div class="arq-copia">${linha({ titulo: c.chave === 'antes da versão nova' ? 'Antes da versão nova' : maiuscula(quando(c.em)), apoio: plural(c.n, 'orçamento', 'orçamentos') })}${botao('Voltar para esta', 'arq.voltar', { tipo: 'texto', d: { chave: c.chave, em: c.em } })}</div>`)}` : html`<p class="apoio">Ainda não há nenhuma. O app faz sozinho, uma por dia.</p>`;
     const el = $('#arq-copias'); if (el) el.innerHTML = lista + '';
   }).catch(() => {}) });
 acao('arq.baixar', async () => { baixar(await ocupado('Juntando as fotos', montarArquivo())); avisar('Cópia baixada.'); });

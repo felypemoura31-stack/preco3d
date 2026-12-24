@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/envio.js: as mensagens, o WhatsApp e a tela Enviar. O que o cliente recebe vem de publico(h), em documento.js. */
 (() => { 'use strict';
 // Tudo é texto com {variável}
@@ -112,6 +112,23 @@ function montar(h) {
   for (const [k, promessa] of [['img', f.imagem], ['doc', f.pdf]]) promessa.then(x => avisa(k, x), e => { console.error(e); f.chave = ''; });   // falhou: o próximo toque tenta de novo
   return f;
 }
+
+// ---------- No PC, ao lado: o que o cliente vai receber ----------
+const largo = matchMedia('(min-width:1100px)'); let ladoDe = '', ladoUrl = '';
+const visivel = () => { const h = largo.matches && !estragado && lerRota().id !== undefined && orc(); return h && h.calc && !(h.rasc && textoFalta(h.calc)) && total(h) > 0 ? h : null; };
+const pintaLado = esperar(async () => {
+  const h = visivel(), el = $('#lado'); if (!h) return;
+  const chave = JSON.stringify([h.id, publico(h), S.loja]);
+  if (chave !== ladoDe) {
+    ladoDe = chave; let url; try { url = URL.createObjectURL(await imagemDe(h)); } catch (e) { ladoDe = ''; return console.error(e); }
+    if (chave !== ladoDe) return URL.revokeObjectURL(url);   // mudou enquanto desenhava: a próxima já vem
+    if (ladoUrl) URL.revokeObjectURL(ladoUrl); ladoUrl = url;
+    el.innerHTML = html`<p class="apoio">O que o cliente recebe</p><img src="${url}" alt="Imagem do orçamento">` + '';
+  }
+  el.hidden = visivel() !== h;
+}, 400);
+gancho('faixa.pintou', () => { if (!visivel()) $('#lado').hidden = true; pintaLado(); });
+largo.addEventListener('change', () => pintaLado());
 
 // ---------- Mensagem deste envio ----------
 // shortcut: o texto mudado só para um envio vive até fechar o app; guardar no orçamento se ele sentir falta

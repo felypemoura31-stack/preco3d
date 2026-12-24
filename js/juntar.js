@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/juntar.js: datas de cada mudança (carimbar) e junção de dois aparelhos (juntar). Só dados, sem tela.
    Usa de util.js: semAcento. De calculo.js: acerta, vl, recebido, prender, LISTAS_PRECO. Prova: node provas/juntar.teste.js */
 const { LISTAS, UNICOS, FABRICA, retrato, carimbar, juntar } = (() => {

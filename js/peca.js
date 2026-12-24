@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/peca.js: telas Peça (uma pergunta por vez) e Preço, e as folhas da placa, do nome, da quantidade e do filamento. */
 (() => { 'use strict';
 const MATERIAIS = ['PLA', 'PLA+', 'PETG', 'ABS', 'ASA', 'TPU', 'Nylon', 'Outro'];
@@ -193,7 +193,7 @@ function placas(h, comPreco) {
     const etqs = [falta && etq(falta, 'atencao'), varias && !p.photo && etq('Falta a foto', 'atencao'), p.est && etq('Estimado', 'atencao'), demais(p) && etq(demais(p), 'atencao'),
       p.sem?.tempo && !horas(p) && etq('Sem o tempo, o preço está menor.', 'atencao'), p.sem?.gramas && !gramas(p) && etq('Sem os gramas, o preço está menor.', 'atencao')].filter(Boolean);
     const conta = [horas(p) && tempo(horas(p)), gramas(p) && gr(gramas(p)), num(p.rende) > 1 && num(p.rende) + ' por placa', imp && (!varias || p.imp) && 'na ' + imp.name].filter(Boolean).join(', ');
-    return linha({ titulo: !varias && nomes || nomePlaca(p, i), foto: p.photo || '', apoio: varias && nomes ? html`${conta}<br>${nomes}` : conta, etiqueta: etqs.length ? etqs.map((e, k) => html`${k ? ' ' : ''}${e}`) : '', hexa: cores.length ? cores : undefined, direita: precos.length && !falta ? brl(precos[i]) : '', ac: 'peca.placa', d: { i } });
+    return linha({ titulo: !varias && nomes || nomePlaca(p, i), foto: p.photo || !varias && (c.photos || [])[0] || '', apoio: varias && nomes ? html`${conta}<br>${nomes}` : conta, etiqueta: etqs.length ? etqs.map((e, k) => html`${k ? ' ' : ''}${e}`) : '', hexa: cores.length ? cores : undefined, direita: precos.length && !falta ? brl(precos[i]) : '', ac: 'peca.placa', d: { i } });
   });
 }
 tela('o/preco', {

@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/ui.js: rotas, telas, faixa do total, folhas, avisos, ações e peças de tela. Contrato: seção 6 do PLANO. */
 
 // ---------- Registros ----------
@@ -65,7 +65,7 @@ function desenharTela() {
     : mae === 'ajustes' ? html`<button class="ic" data-ac="app.voltar" aria-label="Voltar">${ic('voltar')}</button><img src="logo.png" alt="π3D">`
     : html`<img src="logo.png" alt="π3D"><a class="ic" href="#/ajustes" aria-label="Ajustes">${ic('ajustes')}</a>`);
   const m = $('#tela');
-  try { m.innerHTML = seguro([noOrc && p.h.corrige && html`<p class="apoio">Corrigindo: ${p.h.name}</p>${botao('Descartar mudanças', 'app.descartar', { tipo: 'texto' })}`, def.titulo && html`<h1>${def.titulo}</h1>`, def.desenha(p)]); }
+  try { m.innerHTML = seguro([noOrc && p.h.corrige && html`<p class="apoio">${r.passo === 'preco' ? 'Corrigindo este orçamento' : 'Corrigindo: ' + p.h.name}</p>${botao('Descartar mudanças', 'app.descartar', { tipo: 'texto' })}`, def.titulo && html`<h1>${def.titulo}</h1>`, def.desenha(p)]); }
   catch (e) { m.innerHTML = '<p class="nota atencao">Esta tela não abriu. Seus dados estão guardados.</p>'; console.error(e); }
   poe($('#pe'), !noOrc && def.pe ? def.pe(p) : ''); $('#pe').className = 'acoes';
   poe($('#abas'), noOrc ? '' : [['orcamentos', 'Orçamentos'], ['pedidos', 'Pedidos'], ['caixa', 'Caixa']].map(([k, t]) => html`<a class="aba" href="#/${k}"${k === aba ? cru(' aria-current="page"') : ''}>${ic(k)}${t}</a>`));
@@ -98,6 +98,7 @@ const inicial = e => e.tagName === 'SELECT' ? ($$('option', e).find(o => o.defau
 
 // ---------- Faixa do total ----------
 function pintaFaixa() {
+  usar('faixa.pintou');
   const r = lerRota(), h = r.id !== undefined && S.history.find(h => h.id === r.id), f = $('#faixa'); if (!h || !h.calc || estragado) return poe(f, '');
   const def = TELAS.get(r.chave) || {}, falta = h.rasc ? textoFalta(h.calc) : '', c = h.rasc ? compute(h.calc) : h.r;
   let b = def.botao ? def.botao(h) : null;
@@ -289,5 +290,6 @@ acao('app.descartar', () => descartarOrc(orc()));
 acao('app.folhaVoltar', () => fecharFolha());
 acao('app.folhaFechar', () => fecharFolha(true));
 acao('app.resposta', d => PILHA.at(-1)?.resposta?.(+d.i));
+document.addEventListener('click', e => { if (avisoPassa && e.target.closest('#aviso') && !e.target.closest('button')) { avisoPassa = null; clearTimeout(relogioAviso); pintaAviso(); } });   // tocar no aviso tira ele da frente
 acao('app.aviso', () => { const a = avisoAtual(); if (!a) return; if (a === avisoPassa) { avisoPassa = null; clearTimeout(relogioAviso); pintaAviso(); } return a.fn?.(); });
 acao('app.mais', d => { quantos.set(d.nome, (quantos.get(d.nome) || 40) + 40); redesenhar(); });

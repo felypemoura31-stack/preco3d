@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/arquivos.js: do arquivo do fatiador às placas do orçamento, fotos, e os avisos "Você já orçou" e "peso do STL". */
 (() => { 'use strict';
 const EH_FOTO = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name);
@@ -121,6 +121,7 @@ async function destino(lidos, falhas, entraram, somarEm) {
   if (!h) { novoOrc({ nome, placas, printer: geral || undefined, ...(qty && { qty }) }); if (!falhas.length && (placas.length > 1 || junto)) avisar(base + junto); }   // uma placa só: a tela já mostra tudo
   else {
     mexer((falhas.length ? `${base} Falta ${nomes(falhas)}.` : base) + junto, () => {
+      for (const p of sobra) if (!(p.name || '').trim() && p.arq?.nome) p.name = limpaNome(p.arq.nome);   // sozinha não precisava de nome; com outra, "Placa 1" não diz nada
       c.plates = [...sobra, ...placas]; if (!sobra.length) c.printer = geral;
       if (!(c.name || '').trim()) c.name = nome;
       if (qty) c.qty = qty;

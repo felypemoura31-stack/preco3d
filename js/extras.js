@@ -1,4 +1,4 @@
-/* v:20261224-093049 */
+/* v:20261224-100433 */
 /* js/extras.js: + Adicionar, uma folha por extra, a conta do dono e a tela Cliente. A conta vem pronta de compute(c). */
 (() => { 'use strict';
 const calc = () => orc().calc;
@@ -29,7 +29,7 @@ function resumo(h) {   // { qual: [título, texto curto, linha da tela Preço] }
   return {
     desconto: ['Desconto', ds.length ? mostraNum(Math.min(100, soma(ds, d => d.pct))) + '%' : '', { apoio: ds.map(d => `${d.name}, ${mostraNum(d.pct)}%`).join(' · ') + (r.target ? '. Com valor fechado, os descontos não contam.' : r.noMinimo ? '. Não entra no valor mínimo do pedido.' : ''), direita: r.discount ? reais(-r.discount * r.qty) : '' }],
     frete: ['Frete', r.frete ? brl(r.frete) : '', { direita: brl(r.frete) }],
-    insumos: ['Insumos', ins.length ? String(ins.length) : '', { apoio: r.insumos.map(x => `${mostraNum(x.q)} ${x.name}${x.pp ? ' por pedido' : ''}`).join(', '), direita: r.insumos.length ? 'incluídos' : '' }],
+    insumos: ['Insumos', ins.length ? String(ins.length) : '', { apoio: r.insumos.map(x => `${mostraNum(x.q)} ${x.name}${x.pp ? ' por pedido' : r.qty > 1 ? ' por peça' : ''}`).join(', '), direita: r.insumos.length ? 'incluídos' : '' }],
     mao: ['Mão de obra', mao, { apoio: mao, direita: r.labor ? 'incluída' : '' }],
     outros: ['Embalagem e outros', outros, { direita: outros }],
     medidas: ['Medidas', (c.dims || '').trim(), { apoio: c.dims }],
