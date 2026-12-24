@@ -75,8 +75,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   #print-area *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pdf-sum .final td{background:#000;color:#fff;font-weight:900;font-size:18px;padding:10px 8px;border:0}
   .pdf-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .pdf-photos figure{margin:0;text-align:center}
   .pdf-photos img{width:100%;height:45mm;object-fit:cover;border:1px solid #ccc;border-radius:6px}
-  .pdf tr,.pdf-photos,.pdf ul{break-inside:avoid}
+  .pdf tr,.pdf-photos figure,.pdf ul{break-inside:avoid}
   .pdf h3{break-after:avoid}
   .pdf ul{padding-left:18px;margin:6px 0}
 }
@@ -118,6 +119,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <h2>Placas de impressão</h2>
     <div class="hint" id="c-nofil"></div>
     <div id="c-plates"></div>
+    <input type="file" id="c-pfile" accept="image/*" hidden>
     <div class="row">
       <button class="sec full" id="c-addplate">+ Placa manual</button>
       <button class="sec full" id="c-addfile">📂 Somar placa de arquivo</button>
@@ -178,11 +180,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     </div>
     <label>Frete (R$)</label>
     <input data-f="frete" type="number" inputmode="decimal" min="0" step="any">
-    <label>Fotos da peça (até 3): escolha ou cole com Ctrl+V</label>
+    <label>Outras fotos da peça (até 3): escolha ou cole com Ctrl+V</label>
     <input type="file" id="c-photos" accept="image/*" multiple>
     <div class="hint" id="c-photohint"></div>
     <div class="pv" id="c-previews"></div>
-    <button class="sec full" id="c-clearphotos">Remover fotos</button>
+    <button class="sec full" id="c-clearphotos">Remover outras fotos</button>
   </div>
   <div class="card" id="c-result"></div>
   <button class="full" id="c-save">💾 Salvar no histórico</button>
@@ -475,7 +477,7 @@ function renderCalc() {
   $('#c-cli').value = '';
   $('#c-discs').innerHTML = c.discs.map((id, i) => { const d = S.discounts.find(x => x.id === id); return `<div class="line"><span>${esc(d.name)} (${d.pct}%)</span><button class="del" data-dx="${i}">✕</button></div>`; }).join('') || '<div class="hint">Nenhum desconto aplicado.</div>';
   document.querySelectorAll('[data-f]').forEach(el => { el.value = c[el.dataset.f] || ''; });
-  $('#c-photohint').textContent = c.photos.length ? `${c.photos.length} foto(s) anexada(s)` : 'Nenhuma foto anexada';
+  $('#c-photohint').textContent = c.photos.length ? `${c.photos.length} foto(s) anexada(s)` : 'Nenhuma outra foto anexada. A foto de cada placa fica no cartão da placa.';
   $('#c-previews').innerHTML = c.photos.map((p, i) => `<div><img src="${p}" alt="Foto ${i + 1}"><button data-pi="${i}">✕</button></div>`).join('');
   $('#c-name').value = c.name;
   $('#c-work').value = c.work; $('#c-extra').value = c.extra;
@@ -498,6 +500,8 @@ function renderCalc() {
         ${p.lines.length > 1 ? `<button class="del" data-rp="${n}" data-rm="${i}" aria-label="Remover filamento">✕</button>` : ''}
       </div>`).join('')}
       ${p.lines.length < 4 ? `<button class="sec full" data-addfil="${n}">+ Outro filamento (até 4 cores)</button>` : ''}
+      ${p.photo ? `<div class="pv"><div><img src="${p.photo}" alt="Foto da placa ${n + 1}"><button data-prf="${n}" aria-label="Remover foto da placa ${n + 1}">✕</button></div></div>`
+        : c.plates.length > 1 ? `<button class="sec full" data-foto="${n}">📷 Foto da placa</button>` : ''}
     </div>`).join('');
   c.plates.forEach((p, n) => p.lines.forEach((l, i) => { const s = document.querySelector(`select[data-p="${n}"][data-i="${i}"]`); if (s) s.value = l.fil; }));
   $('#c-nofil').textContent = S.filaments.length ? '' : 'Nenhum filamento cadastrado. Vá na aba Filamentos.';
@@ -527,6 +531,7 @@ function renderResult() {
     ${r.frete ? L('Frete', r.frete) : ''}
     ${r.target ? L('Ajuste de preço (só você vê)', r.adj) : ''}
     ${r.target && r.total < r.cost * r.qty ? '<div class="hint">⚠️ O preço desejado está abaixo do custo.</div>' : ''}
+    ${S.calc.plates.some(p => p.lines.some(l => num(l.g) && !S.filaments.some(f => f.id === l.fil))) ? '<div class="hint">⚠️ Há placa com gramas e sem filamento escolhido: esse material não entrou no preço.</div>' : ''}
     <div class="total"><span>Total${r.qty > 1 ? ` (${r.qty} peças)` : ''}</span><span class="big">${brl(r.total)}</span></div>`;
 }
 
@@ -559,12 +564,22 @@ document.addEventListener('input', e => {
   save(); renderResult();
 });
 $('#c-addplate').onclick = () => { S.calc.plates.push(newPlate()); save(); renderCalc(); };
+let fotoPlaca = null;   // placa que vai receber a foto escolhida
+$('#c-pfile').onchange = async e => {
+  const f = e.target.files[0], p = fotoPlaca;
+  e.target.value = '';
+  if (!f || !p) return;
+  try { p.photo = await shrink(f, 480); } catch { alert('Não consegui ler a foto.'); return; }
+  save(); renderCalc();
+};
 $('#c-plates').addEventListener('click', e => {
   const d = e.target.dataset, ps = S.calc.plates;
+  if (d.foto !== undefined) { fotoPlaca = ps[+d.foto]; $('#c-pfile').click(); return; }
   if (d.prm !== undefined) {
     if (!confirm('Remover esta placa?')) return;
     ps.splice(+d.prm, 1);
   } else if (d.rm !== undefined) ps[+d.rp].lines.splice(+d.rm, 1);
+  else if (d.prf !== undefined) delete ps[+d.prf].photo;
   else if (d.addfil !== undefined) ps[+d.addfil].lines.push({ fil: '', g: '' });
   else return;
   save(); renderCalc();
@@ -846,6 +861,8 @@ $('#c-file').onchange = async e => {
   for (const f of files) {
     try {
       const infos = await readFile(f);
+      // miniatura reduzida: com muitas placas, as originais lotariam o armazenamento do navegador
+      for (const x of infos) if (x.photo) x.photo = await shrink(await (await fetch(x.photo)).blob(), 480).catch(() => '');
       infos.forEach((info, i) => {
         const placa = infos.length > 1 ? 'Placa ' + (info.index || i + 1) : '';
         const arq = files.length > 1 || add ? cleanName(f.name) : '';
@@ -858,29 +875,26 @@ $('#c-file').onchange = async e => {
   const old = c.plates;
   const novas = read.map((info, n) => {
     const used = info.filaments.filter(x => x.g > 0), min = Math.round(info.seconds / 60);
-    const ref = (!add && old[n]) || old[0];   // mantém os filamentos já escolhidos
+    const filDe = (p, i) => p && p.lines[i] && p.lines[i].fil;   // mantém os filamentos já escolhidos
     return {
-      name: info.name, h: min ? String(Math.floor(min / 60)) : '', m: min ? String(min % 60) : '',
+      name: info.name, ...(info.photo && { photo: info.photo }), h: min ? String(Math.floor(min / 60)) : '', m: min ? String(min % 60) : '',
       lines: (used.length ? used : [{ g: info.grams }]).map((x, i) => ({
-        fil: (ref.lines[i] && ref.lines[i].fil) || '', g: String(Math.round(x.g * 10) / 10)
+        fil: (!add && filDe(old[n], i)) || filDe(old[0], i) || '', g: String(Math.round(x.g * 10) / 10)
       }))
     };
   });
-  const photos = read.map(x => x.photo).filter(Boolean);
   if (add) {
     // placas ainda vazias não contam
     c.plates = [...old.filter(p => num(p.h) || num(p.m) || p.lines.some(l => num(l.g))), ...novas];
-    c.photos = [...c.photos, ...photos].slice(0, 3);
   } else {
     c.plates = novas;
-    if (photos.length) c.photos = photos.slice(0, 3);
+    if (read.some(x => x.photo)) c.photos = [];   // fotos da peça anterior
   }
   if (!add || !c.name) c.name = cleanName(read[0].file);
   save(); renderCalc();
 
-  const linhas = read.map((x, i) => `${x.name || plateName(x, i)}: ${x.seconds ? tempo(x.seconds / 3600) : 'sem tempo (preencha)'}, ${x.estimate ? '~' : ''}${gr(x.grams)} g`);
+  const linhas = read.map((x, i) => `${x.name || plateName(x, i)}: ${x.seconds ? tempo(x.seconds / 3600) : 'sem tempo (preencha)'}, ${x.estimate ? '~' : ''}${gr(x.grams)} g${x.photo ? '' : ' (sem foto no arquivo)'}`);
   if (read.some(x => x.estimate)) linhas.push('O peso do STL é uma estimativa e o tempo não sai dele: preencha manualmente.');
-  if (!photos.length) linhas.push('Sem foto: nenhum arquivo tem miniatura.');
   if (errors.length) linhas.push('', 'Não importados:', ...errors);
   alert(`Importado: ${read.length} placa(s)\n` + linhas.join('\n'));
 };
@@ -903,14 +917,16 @@ $('#d-list').addEventListener('click', e => {
 });
 
 /* ---------- PDF do orçamento (usa a impressão do navegador: "Salvar como PDF") ---------- */
-function shrink(file) {
+function shrink(file, max = 700) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
-      const k = Math.min(1, 700 / Math.max(img.width, img.height));
+      const k = Math.min(1, max / Math.max(img.width, img.height));
       const cv = document.createElement('canvas');
       cv.width = img.width * k; cv.height = img.height * k;
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);   // JPEG não tem transparência: sem isso o fundo fica preto
+      cx.drawImage(img, 0, 0, cv.width, cv.height);
       URL.revokeObjectURL(url);
       res(cv.toDataURL('image/jpeg', 0.8));
     };
@@ -951,6 +967,8 @@ async function exportPdf() {
   const c = S.calc;
   const info = [['Cliente', c.cname], ['Telefone', c.phone], ['E-mail', c.email], ['Endereço', c.addr]]
     .filter(([, v]) => v && v.trim());
+  // uma foto por placa (com o nome, se houver mais de uma) e depois as outras fotos da peça
+  const fotos = [...c.plates.map((p, i) => [p.photo, c.plates.length > 1 ? plateName(p, i) : '']), ...c.photos.map(p => [p, ''])].filter(([src]) => src);
   const unit = r.target ? r.unit : r.gross;
   const sub = unit * r.qty;
   $('#print-area').innerHTML = `
@@ -972,7 +990,7 @@ async function exportPdf() {
         <tr class="final"><td>Total final</td><td class="r">${brl(r.total)}</td></tr>
       </table>
       ${r.insumos.length ? `<h3>Insumos</h3><table><tr><th>Insumo</th><th>Quantidade por peça</th><th class="r">Valor por peça</th></tr>${r.insumos.map(x => `<tr><td>${esc(x.name)}</td><td>${x.q.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</td><td class="r">${brl(x.price)}</td></tr>`).join('')}</table>` : ''}
-      ${c.photos.length ? `<h3>Fotos</h3><div class="pdf-photos">${c.photos.map(p => `<img src="${p}">`).join('')}</div>` : ''}
+      ${fotos.length ? `<h3>Fotos</h3><div class="pdf-photos">${fotos.map(([src, nome]) => `<figure><img src="${src}">${nome ? `<figcaption>${esc(nome)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
       <h3>Observações</h3>
       <ul>
         <li>O tempo de impressão é uma estimativa e pode aumentar por causa de falhas durante a impressão.</li>
