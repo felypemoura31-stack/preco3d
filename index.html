@@ -45,6 +45,8 @@ button.full{width:100%;margin-top:12px}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--line);margin-top:8px;padding-top:10px}
 .big{font-size:30px;font-weight:800;color:var(--accent)}
 .fil{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
+.plate{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.plate-top{display:flex;gap:8px;align-items:center}
 .fil .grow{flex:2}.fil .g{flex:1}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:12px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -59,7 +61,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   @page{size:A4 portrait;margin:10mm}
   body > *:not(#print-area){display:none!important}
   body{margin:0;padding:0;background:#fff}
-  #print-area{display:block;height:277mm;overflow:hidden;color:#000;background:#fff;font:11px/1.35 system-ui,Segoe UI,Arial,sans-serif}
+  #print-area{display:block;color:#000;background:#fff;font:11px/1.35 system-ui,Segoe UI,Arial,sans-serif}
   .pdf-top{display:flex;align-items:center;gap:12px;background:#000;color:#fff;padding:10px 14px;border-radius:6px}
   .pdf-top img{height:54px;background:#fff;border-radius:4px;padding:4px}
   .pdf-top h1{margin:0;font-size:18px;flex:1;text-align:center}
@@ -74,6 +76,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   .pdf-sum .final td{background:#000;color:#fff;font-weight:900;font-size:18px;padding:10px 8px;border:0}
   .pdf-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .pdf-photos img{width:100%;height:45mm;object-fit:cover;border:1px solid #ccc;border-radius:6px}
+  .pdf tr,.pdf-photos,.pdf ul{break-inside:avoid}
+  .pdf h3{break-after:avoid}
   .pdf ul{padding-left:18px;margin:6px 0}
 }
 .pv{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -99,8 +103,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="card">
     <h2>Importar arquivo</h2>
     <button class="sec full" id="c-import">📂 Escolher .3mf, .gcode ou .stl</button>
-    <input type="file" id="c-file" accept=".3mf,.gcode,.stl" hidden>
-    <div class="hint">.3mf ou .gcode fatiados trazem tempo e gramas exatos. .stl dá só uma estimativa de peso, sem tempo.</div>
+    <input type="file" id="c-file" accept=".3mf,.gcode,.stl" multiple hidden>
+    <div class="hint">.3mf ou .gcode fatiados trazem tempo e gramas exatos. .stl dá só uma estimativa de peso, sem tempo. Pode escolher vários arquivos: cada placa entra separada. Importar aqui substitui as placas atuais.</div>
   </div>
   <div class="card">
     <h2>Peça</h2>
@@ -108,18 +112,17 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <input id="c-name" placeholder="Ex.: Suporte de celular">
     <label>Impressora</label>
     <select id="c-printer"></select>
-    <label>Tempo de impressão</label>
-    <div class="row">
-      <input id="c-h" type="number" inputmode="decimal" min="0" step="any" placeholder="Horas">
-      <input id="c-m" type="number" inputmode="decimal" min="0" step="any" placeholder="Minutos">
-    </div>
   </div>
 
   <div class="card">
-    <h2>Material</h2>
-    <div id="c-fils"></div>
-    <button class="sec full" id="c-addfil">+ Adicionar outro filamento (até 4 cores)</button>
+    <h2>Placas de impressão</h2>
     <div class="hint" id="c-nofil"></div>
+    <div id="c-plates"></div>
+    <div class="row">
+      <button class="sec full" id="c-addplate">+ Placa manual</button>
+      <button class="sec full" id="c-addfile">📂 Somar placa de arquivo</button>
+    </div>
+    <div class="hint">Tempo e material de todas as placas são somados para formar uma peça.</div>
   </div>
 
   <div class="card">
@@ -346,19 +349,28 @@ const DEFAULT = {
   discounts: [],
   printers: [{ id: uid(), name: 'Bambu Lab A1', watts: 120 }],
   settings: { kwh: 1.17, machine: 3.47, labor: 0, fail: 5, maint: 15, finish: 10, density: 1.24, infill: 15, margin: 100, fee: 0 },
-  calc: { name: '', discs: [], cname: '', phone: '', email: '', addr: '', dims: '', qty: 1, frete: '', photos: [], printer: '', h: '', m: '', work: '', extra: '', lines: [{ fil: '', g: '' }], ins: [] },
+  calc: { name: '', discs: [], cname: '', phone: '', email: '', addr: '', dims: '', qty: 1, frete: '', photos: [], printer: '', work: '', extra: '', ins: [] },
   history: [],
   orders: [],
   clients: [],
   cash: []
 };
+const newPlate = () => ({ name: '', h: '', m: '', lines: [{ fil: '', g: '' }] });
+// orçamentos antigos tinham um tempo e um material só: viram uma placa
+function normPlates(c) {
+  if (!c.plates || !c.plates.length) c.plates = [{ ...newPlate(), h: c.h || '', m: c.m || '', lines: c.lines && c.lines.length ? c.lines : newPlate().lines }];
+  delete c.h; delete c.m; delete c.lines;
+}
+const plateName = (p, i) => (p.name || '').trim() || 'Placa ' + (i + 1);
+const tempo = hours => { const t = Math.round(hours * 60); return `${Math.floor(t / 60)}h ${t % 60}min`; };
+const gr = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
   S = Object.assign(structuredClone(DEFAULT), S || {});
   S.settings = Object.assign({}, DEFAULT.settings, S.settings);
   S.calc = Object.assign({}, DEFAULT.calc, S.calc);
-  if (!S.calc.lines || !S.calc.lines.length) S.calc.lines = [{ fil: '', g: '' }];
+  normPlates(S.calc);
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert('Não foi possível salvar os dados neste navegador.'); } }
 
@@ -379,17 +391,22 @@ function go(t) {
 function compute(c) {
   const st = S.settings;
   const printer = S.printers.find(p => p.id === c.printer);
-  const hours = num(c.h) + num(c.m) / 60;
-  let material = 0, grams = 0;
-  const mats = [];
-  for (const l of c.lines) {
-    const f = S.filaments.find(x => x.id === l.fil);
-    const g = num(l.g);
-    if (!f || !g) continue;
-    const cost = g * (f.price / f.weight);
-    material += cost; grams += g;
-    mats.push({ name: f.name, g, cost });
-  }
+  // cada placa tem tempo, filamentos e custo próprios; a peça é a soma das placas
+  const plates = c.plates.map((p, i) => {
+    const hours = num(p.h) + num(p.m) / 60;
+    const mats = [];
+    for (const l of p.lines) {
+      const f = S.filaments.find(x => x.id === l.fil), g = num(l.g);
+      if (f && g) mats.push({ name: f.name, g, cost: g * (f.price / f.weight) });
+    }
+    const material = mats.reduce((a, x) => a + x.cost, 0);
+    const kWh = printer ? (printer.watts / 1000) * hours : 0;
+    const cost = material * (1 + (st.maint + st.finish + st.fail) / 100) + kWh * st.kwh + hours * st.machine;
+    return { name: plateName(p, i), hours, grams: mats.reduce((a, x) => a + x.g, 0), mats, material, kWh, cost };
+  });
+  const sum = k => plates.reduce((a, p) => a + p[k], 0);
+  const hours = sum('hours'), material = sum('material'), grams = sum('grams'), kWh = sum('kWh');
+  const mats = plates.flatMap(p => p.mats);
   // insumos: quantidade usada × valor unitário (valor pago ÷ quantidade recebida)
   const insumos = (c.ins || []).map(x => {
     const i = (S.insumos || []).find(y => y.id === x.id), q = num(x.q);
@@ -398,7 +415,6 @@ function compute(c) {
     return { name: i.name, q, unit, cost: q * unit };
   }).filter(Boolean);
   const insumoCost = insumos.reduce((a, x) => a + x.cost, 0);
-  const kWh = printer ? (printer.watts / 1000) * hours : 0;
   const energy = kWh * st.kwh;
   const machine = hours * st.machine;
   const labor = (num(c.work) / 60) * st.labor;
@@ -426,7 +442,11 @@ function compute(c) {
   const total = target || rawTotal;
   const unit = target ? (target - frete) / qty : price;
   const adj = total - rawTotal;
-  return { hours, grams, kWh, mats, insumos, insumoCost, material, energy, machine, labor, extra, maint, finish, failure, cost, profit, fee, gross, discPct, discount, discList, price, unit, qty, frete, total, adj, target,
+  // preço de cada placa na mesma proporção do custo; placas + resto = preço unitário antes do desconto
+  const k = cost ? (target ? unit : gross) / cost : 0;
+  [...plates, ...insumos].forEach(x => { x.price = x.cost * k; });
+  const restPrice = (labor + extra + insumoCost) * k;
+  return { plates, restPrice, hours, grams, kWh, mats, insumos, insumoCost, material, energy, machine, labor, extra, maint, finish, failure, cost, profit, fee, gross, discPct, discount, discList, price, unit, qty, frete, total, adj, target,
     printerName: printer ? printer.name : '' };
 }
 
@@ -457,17 +477,29 @@ function renderCalc() {
   document.querySelectorAll('[data-f]').forEach(el => { el.value = c[el.dataset.f] || ''; });
   $('#c-photohint').textContent = c.photos.length ? `${c.photos.length} foto(s) anexada(s)` : 'Nenhuma foto anexada';
   $('#c-previews').innerHTML = c.photos.map((p, i) => `<div><img src="${p}" alt="Foto ${i + 1}"><button data-pi="${i}">✕</button></div>`).join('');
-  $('#c-name').value = c.name; $('#c-h').value = c.h; $('#c-m').value = c.m;
+  $('#c-name').value = c.name;
   $('#c-work').value = c.work; $('#c-extra').value = c.extra;
   // linhas de filamento
   const opts = '<option value="">Selecione…</option>' + S.filaments.map(f => `<option value="${f.id}">${esc(f.name)} — ${brl(f.price / f.weight * 1000)}/kg</option>`).join('');
-  $('#c-fils').innerHTML = c.lines.map((l, i) => `
-    <div class="fil">
-      <div class="grow"><label style="margin-top:0">Filamento</label><select data-i="${i}" data-k="fil">${opts}</select></div>
-      <div class="g"><label style="margin-top:0">Gramas</label><input data-i="${i}" data-k="g" type="number" inputmode="decimal" min="0" step="any" value="${esc(l.g)}"></div>
-      ${c.lines.length > 1 ? `<button class="del" data-rm="${i}">✕</button>` : ''}
+  $('#c-plates').innerHTML = c.plates.map((p, n) => `
+    <div class="plate">
+      <div class="plate-top">
+        <input data-p="${n}" data-k="name" aria-label="Nome da placa ${n + 1}" placeholder="Placa ${n + 1}" value="${esc(p.name)}">
+        ${c.plates.length > 1 ? `<button class="del" data-prm="${n}" aria-label="Remover placa ${n + 1}">✕</button>` : ''}
+      </div>
+      <div class="row">
+        <div><label>Horas</label><input data-p="${n}" data-k="h" type="number" inputmode="decimal" min="0" step="any" value="${esc(p.h)}"></div>
+        <div><label>Minutos</label><input data-p="${n}" data-k="m" type="number" inputmode="decimal" min="0" step="any" value="${esc(p.m)}"></div>
+      </div>
+      ${p.lines.map((l, i) => `
+      <div class="fil">
+        <div class="grow"><label style="margin-top:0">Filamento</label><select data-p="${n}" data-i="${i}" data-k="fil">${opts}</select></div>
+        <div class="g"><label style="margin-top:0">Gramas</label><input data-p="${n}" data-i="${i}" data-k="g" type="number" inputmode="decimal" min="0" step="any" value="${esc(l.g)}"></div>
+        ${p.lines.length > 1 ? `<button class="del" data-rp="${n}" data-rm="${i}" aria-label="Remover filamento">✕</button>` : ''}
+      </div>`).join('')}
+      ${p.lines.length < 4 ? `<button class="sec full" data-addfil="${n}">+ Outro filamento (até 4 cores)</button>` : ''}
     </div>`).join('');
-  c.lines.forEach((l, i) => { const s = document.querySelector(`select[data-i="${i}"]`); if (s) s.value = l.fil; });
+  c.plates.forEach((p, n) => p.lines.forEach((l, i) => { const s = document.querySelector(`select[data-p="${n}"][data-i="${i}"]`); if (s) s.value = l.fil; }));
   $('#c-nofil').textContent = S.filaments.length ? '' : 'Nenhum filamento cadastrado. Vá na aba Filamentos.';
   renderResult();
 }
@@ -477,7 +509,9 @@ function renderResult() {
   const L = (a, b, extra = '') => `<div class="line"><span>${a}${extra}</span><span>${brl(b)}</span></div>`;
   $('#c-result').innerHTML = `
     <h2>Resultado</h2>
-    ${L('Material', r.material, ` <small>(${r.grams.toLocaleString('pt-BR')} g)</small>`)}
+    ${r.plates.length > 1 ? r.plates.map(p => L('<b>' + esc(p.name) + '</b>', p.price, ` <small>(${tempo(p.hours)} · ${gr(p.grams)} g · custo ${brl(p.cost)})</small>`)).join('') + (r.restPrice ? L('<b>Insumos, mão de obra e outros</b>', r.restPrice) : '') + `<div class="hint" style="margin-bottom:10px">Preço de cada placa com lucro${r.fee ? ' e taxa' : ''}, por peça${r.discList.length ? ', antes do desconto' : ''}. Abaixo, a soma de todas.</div>` : ''}
+    <div class="line"><span>Tempo de impressão</span><span>${tempo(r.hours)}</span></div>
+    ${L('Material', r.material, ` <small>(${gr(r.grams)} g)</small>`)}
     ${r.insumoCost ? L('Insumos', r.insumoCost) : ''}
     ${L('Energia', r.energy, ` <small>(${r.kWh.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} kWh)</small>`)}
     ${r.machine ? L('Desgaste da máquina', r.machine) : ''}
@@ -515,21 +549,25 @@ document.addEventListener('input', e => {
   if (t.id === 'c-name') c.name = t.value;
   else if (t.id === 'c-printer') c.printer = t.value;
   else if (t.dataset && t.dataset.f) c[t.dataset.f] = t.value;
-  else if (t.id === 'c-h') c.h = t.value;
-  else if (t.id === 'c-m') c.m = t.value;
   else if (t.id === 'c-work') c.work = t.value;
   else if (t.id === 'c-extra') c.extra = t.value;
-  else if (t.dataset && t.dataset.k) c.lines[+t.dataset.i][t.dataset.k] = t.value;
+  else if (t.dataset && t.dataset.k) {   // campo da placa, ou de um filamento dela
+    const p = c.plates[+t.dataset.p];
+    (t.dataset.i === undefined ? p : p.lines[+t.dataset.i])[t.dataset.k] = t.value;
+  }
   else return;
   save(); renderResult();
 });
-$('#c-addfil').onclick = () => {
-  if (S.calc.lines.length >= 4) { alert('A impressora imprime com até 4 cores ou filamentos.'); return; }
-  S.calc.lines.push({ fil: '', g: '' }); save(); renderCalc();
-};
-$('#c-fils').addEventListener('click', e => {
-  const i = e.target.dataset.rm; if (i === undefined) return;
-  S.calc.lines.splice(+i, 1); save(); renderCalc();
+$('#c-addplate').onclick = () => { S.calc.plates.push(newPlate()); save(); renderCalc(); };
+$('#c-plates').addEventListener('click', e => {
+  const d = e.target.dataset, ps = S.calc.plates;
+  if (d.prm !== undefined) {
+    if (!confirm('Remover esta placa?')) return;
+    ps.splice(+d.prm, 1);
+  } else if (d.rm !== undefined) ps[+d.rp].lines.splice(+d.rm, 1);
+  else if (d.addfil !== undefined) ps[+d.addfil].lines.push({ fil: '', g: '' });
+  else return;
+  save(); renderCalc();
 });
 $('#c-discs').addEventListener('click', e => {
   const i = e.target.dataset.dx; if (i === undefined) return;
@@ -570,7 +608,7 @@ function startEdit(id) {
   if (!editing) draft = copyCalc(S.calc);
   editing = id;
   S.calc = Object.assign({}, DEFAULT.calc, copyCalc(h.calc));
-  if (!S.calc.lines || !S.calc.lines.length) S.calc.lines = [{ fil: '', g: '' }];
+  normPlates(S.calc);
   save(); go('calc');
 }
 function cancelEdit() {
@@ -615,7 +653,7 @@ $('#f-list').addEventListener('click', e => {
   }
   if (del && confirm('Excluir este filamento?')) {
     S.filaments = S.filaments.filter(x => x.id !== del);
-    S.calc.lines.forEach(l => { if (l.fil === del) l.fil = ''; });
+    S.calc.plates.forEach(p => p.lines.forEach(l => { if (l.fil === del) l.fil = ''; }));
     save(); renderFils();
   }
 });
@@ -700,7 +738,7 @@ $('#b-file').onchange = async e => {
 function renderHist() {
   $('#h-list').innerHTML = S.history.length ? S.history.map(h => `
     <div class="item">
-      <div class="info"><b>${esc(h.name)}</b><small>${new Date(h.date).toLocaleDateString('pt-BR')} · ${h.r.grams} g · ${(h.r.hours).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} h</small></div>
+      <div class="info"><b>${esc(h.name)}</b><small>${new Date(h.date).toLocaleDateString('pt-BR')} · ${h.r.plates && h.r.plates.length > 1 ? h.r.plates.length + ' placas · ' : ''}${gr(h.r.grams)} g · ${(h.r.hours).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} h</small></div>
       <div style="text-align:right"><b>${brl(h.r.total ?? h.r.price)}</b><small>custo ${brl(h.r.cost)}</small></div>
       <button class="sec" data-happ="${h.id}" ${S.orders.some(o => o.budgetId === h.id) ? 'disabled' : ''}>${S.orders.some(o => o.budgetId === h.id) ? 'Aprovado' : 'Aprovar'}</button>
       <button class="sec" data-hedit="${h.id}">Editar</button>
@@ -739,24 +777,28 @@ function readGcode(text) {
   };
 }
 
+// devolve uma entrada por placa fatiada
 async function readThreeMF(file) {
   const zip = await JSZip.loadAsync(file);
   const entry = zip.file('Metadata/slice_info.config');
   if (!entry) throw new Error('Este 3MF não está fatiado. No fatiador, exporte o arquivo fatiado (.gcode.3mf) ou envie o .stl.');
   const doc = new DOMParser().parseFromString(await entry.async('text'), 'application/xml');
   // sem <plate> o projeto não foi fatiado: não há tempo nem gramas para ler
-  const plate = doc.querySelector('plate');
-  if (!plate) throw new Error('Este 3MF não está fatiado. No fatiador, exporte o arquivo fatiado (.gcode.3mf) ou envie o .stl.');
-  const meta = k => {
-    const el = [...plate.children].find(e => e.tagName === 'metadata' && e.getAttribute('key') === k);
-    return el ? num(el.getAttribute('value')) : 0;
-  };
-  const filaments = [...plate.querySelectorAll('filament')].map(f => ({ type: f.getAttribute('type') || '', g: num(f.getAttribute('used_g')) }));
-  // a miniatura tem que ser da mesma placa do G-code (um .3mf pode ter várias)
-  const gcode = zip.file(/^Metadata\/plate_\d+\.gcode$/)[0];
-  const img = gcode && zip.file(gcode.name.replace(/\.gcode$/, '.png'));
-  const photo = img ? 'data:image/png;base64,' + await img.async('base64') : '';
-  return { seconds: meta('prediction'), grams: meta('weight') || filaments.reduce((a, f) => a + f.g, 0), filaments, photo };
+  const plates = [...doc.querySelectorAll('plate')];
+  if (!plates.length) throw new Error('Este 3MF não está fatiado. No fatiador, exporte o arquivo fatiado (.gcode.3mf) ou envie o .stl.');
+  const gcodes = zip.file(/^Metadata\/plate_\d+\.gcode$/);
+  return Promise.all(plates.map(async plate => {
+    const meta = k => {
+      const el = [...plate.children].find(e => e.tagName === 'metadata' && e.getAttribute('key') === k);
+      return el ? num(el.getAttribute('value')) : 0;
+    };
+    const filaments = [...plate.querySelectorAll('filament')].map(f => ({ type: f.getAttribute('type') || '', g: num(f.getAttribute('used_g')) }));
+    // a miniatura tem que ser da mesma placa; sem índice, vale a do G-code
+    const index = meta('index');
+    const img = index ? zip.file(`Metadata/plate_${index}.png`) : gcodes[0] && zip.file(gcodes[0].name.replace(/\.gcode$/, '.png'));
+    const photo = img ? 'data:image/png;base64,' + await img.async('base64') : '';
+    return { index, seconds: meta('prediction'), grams: meta('weight') || filaments.reduce((a, f) => a + f.g, 0), filaments, photo };
+  }));
 }
 
 function readStl(buf) {
@@ -782,47 +824,65 @@ function readStl(buf) {
   return { cm3: Math.abs(vol) / 1000 };
 }
 
-$('#c-import').onclick = () => $('#c-file').click();
-$('#c-file').onchange = async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
+// nome do arquivo sem os parâmetros do fatiador (ex.: _4h53m_0,16mm_180C_PLA_...)
+const cleanName = n => n.replace(/(\.gcode)?\.(3mf|gcode|stl)$/i, '').replace(/_\d+(?:h\d+)?m_\d+,\d+mm_\d+C_.*$/i, '').trim();
+async function readFile(f) {   // lista de placas do arquivo
   const name = f.name.toLowerCase();
-  try {
-    let info;
-    if (name.endsWith('.3mf')) info = await readThreeMF(f);
-    else if (name.endsWith('.gcode')) info = readGcode(await f.text());
-    else if (name.endsWith('.stl')) {
-      const { cm3 } = readStl(await f.arrayBuffer());
-      const st = S.settings;
-      const grams = cm3 * st.density * (0.25 + 0.75 * st.infill / 100);
-      info = { seconds: 0, grams, filaments: [{ g: grams }], estimate: true, cm3 };
-    } else { alert('Use arquivos .3mf, .gcode ou .stl.'); return; }
-
-    const c = S.calc;
-    if (info.seconds) {
-      c.h = String(Math.floor(info.seconds / 3600));
-      c.m = String(Math.round(info.seconds % 3600 / 60));
-    }
-    const used = info.filaments.filter(x => x.g > 0);
-    c.lines = (used.length ? used : [{ g: info.grams }]).map((x, i) => ({
-      fil: (c.lines[i] && c.lines[i].fil) || '',
-      g: String(Math.round(x.g * 10) / 10)
-    }));
-    if (info.photo) c.photos = [info.photo];
-    // nome do arquivo vira o nome da peça, sem os parâmetros do fatiador (ex.: _4h53m_0,16mm_180C_PLA_...)
-    c.name = f.name.replace(/(\.gcode)?\.(3mf|gcode|stl)$/i, '').replace(/_\d+(?:h\d+)?m_\d+,\d+mm_\d+C_.*$/i, '').trim();
-    save(); renderCalc();
-
-    if (info.estimate) {
-      alert(`Estimativa pelo STL: ~${info.grams.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} g (volume ${info.cm3.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} cm³). O tempo não sai do STL: preencha manualmente.`);
-    } else {
-      const t = info.seconds ? `${Math.floor(info.seconds / 3600)}h ${Math.round(info.seconds % 3600 / 60)}min` : 'sem tempo (preencha)';
-      alert(`Importado: ${t}, ${info.grams.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g.${info.photo ? '' : ' Sem foto: o arquivo não tem miniatura.'}`);
-    }
-  } catch (err) {
-    alert(err.message || 'Não foi possível ler este arquivo.');
+  if (name.endsWith('.3mf')) return readThreeMF(f);
+  if (name.endsWith('.gcode')) return [readGcode(await f.text())];
+  if (!name.endsWith('.stl')) throw new Error('Use arquivos .3mf, .gcode ou .stl.');
+  const { cm3 } = readStl(await f.arrayBuffer()), st = S.settings;
+  const grams = cm3 * st.density * (0.25 + 0.75 * st.infill / 100);
+  return [{ seconds: 0, grams, filaments: [{ g: grams }], estimate: true }];
+}
+let addMode = false;   // true: soma às placas atuais; false: substitui
+$('#c-import').onclick = () => { addMode = false; $('#c-file').click(); };
+$('#c-addfile').onclick = () => { addMode = true; $('#c-file').click(); };
+$('#c-file').onchange = async e => {
+  const files = [...e.target.files], c = S.calc, add = addMode;
+  e.target.value = '';
+  if (!files.length) return;
+  const read = [], errors = [];
+  for (const f of files) {
+    try {
+      const infos = await readFile(f);
+      infos.forEach((info, i) => {
+        const placa = infos.length > 1 ? 'Placa ' + (info.index || i + 1) : '';
+        const arq = files.length > 1 || add ? cleanName(f.name) : '';
+        read.push({ ...info, file: f.name, name: [arq, placa].filter(Boolean).join(' - ') });
+      });
+    } catch (err) { errors.push(`${f.name}: ${err.message || 'não foi possível ler este arquivo.'}`); }
   }
+  if (!read.length) { alert(errors.join('\n')); return; }
+
+  const old = c.plates;
+  const novas = read.map((info, n) => {
+    const used = info.filaments.filter(x => x.g > 0), min = Math.round(info.seconds / 60);
+    const ref = (!add && old[n]) || old[0];   // mantém os filamentos já escolhidos
+    return {
+      name: info.name, h: min ? String(Math.floor(min / 60)) : '', m: min ? String(min % 60) : '',
+      lines: (used.length ? used : [{ g: info.grams }]).map((x, i) => ({
+        fil: (ref.lines[i] && ref.lines[i].fil) || '', g: String(Math.round(x.g * 10) / 10)
+      }))
+    };
+  });
+  const photos = read.map(x => x.photo).filter(Boolean);
+  if (add) {
+    // placas ainda vazias não contam
+    c.plates = [...old.filter(p => num(p.h) || num(p.m) || p.lines.some(l => num(l.g))), ...novas];
+    c.photos = [...c.photos, ...photos].slice(0, 3);
+  } else {
+    c.plates = novas;
+    if (photos.length) c.photos = photos.slice(0, 3);
+  }
+  if (!add || !c.name) c.name = cleanName(read[0].file);
+  save(); renderCalc();
+
+  const linhas = read.map((x, i) => `${x.name || plateName(x, i)}: ${x.seconds ? tempo(x.seconds / 3600) : 'sem tempo (preencha)'}, ${x.estimate ? '~' : ''}${gr(x.grams)} g`);
+  if (read.some(x => x.estimate)) linhas.push('O peso do STL é uma estimativa e o tempo não sai dele: preencha manualmente.');
+  if (!photos.length) linhas.push('Sem foto: nenhum arquivo tem miniatura.');
+  if (errors.length) linhas.push('', 'Não importados:', ...errors);
+  alert(`Importado: ${read.length} placa(s)\n` + linhas.join('\n'));
 };
 
 /* ---------- Descontos ---------- */
@@ -888,7 +948,7 @@ document.addEventListener('paste', async e => {
 async function exportPdf() {
   const r = compute(S.calc);
   if (!r.price) { alert('Preencha tempo e material antes de exportar.'); return; }
-  const c = S.calc, tot = Math.round(r.hours * 60);
+  const c = S.calc;
   const info = [['Cliente', c.cname], ['Telefone', c.phone], ['E-mail', c.email], ['Endereço', c.addr]]
     .filter(([, v]) => v && v.trim());
   const unit = r.target ? r.unit : r.gross;
@@ -902,15 +962,16 @@ async function exportPdf() {
       <h3>Peça</h3>
       <table>
         <tr><th>Peça</th><th>QNT</th><th>Material</th><th>Dimensões</th><th>Tempo</th><th class="r">Unitário</th><th class="r">Subtotal</th></tr>
-        <tr><td>${esc(c.name || 'Peça')}</td><td>${r.qty}</td><td>${esc(r.mats.map(x => x.name).join(', ') || '-')}</td><td>${esc(c.dims || '-')}</td><td>${Math.floor(tot / 60)}h ${tot % 60}min</td><td class="r">${brl(unit)}</td><td class="r">${brl(sub)}</td></tr>
+        <tr><td>${esc(c.name || 'Peça')}</td><td>${r.qty}</td><td>${esc([...new Set(r.mats.map(x => x.name))].join(', ') || '-')}</td><td>${esc(c.dims || '-')}</td><td>${tempo(r.hours)}</td><td class="r">${brl(unit)}</td><td class="r">${brl(sub)}</td></tr>
       </table>
+      ${r.plates.length > 1 ? `<h3>Placas de impressão${r.qty > 1 ? ' (por unidade)' : ''}</h3><table><tr><th>Placa</th><th>Material</th><th>Peso</th><th>Tempo</th><th class="r">Preço</th></tr>${r.plates.map(p => `<tr><td>${esc(p.name)}</td><td>${esc([...new Set(p.mats.map(x => x.name))].join(', ') || '-')}</td><td>${gr(p.grams)} g</td><td>${tempo(p.hours)}</td><td class="r">${brl(p.price)}</td></tr>`).join('')}${r.restPrice ? `<tr><td colspan="4">${[r.insumoCost && 'Insumos', r.labor && 'Mão de obra', r.extra && 'Outros'].filter(Boolean).join(', ')}</td><td class="r">${brl(r.restPrice)}</td></tr>` : ''}</table>` : ''}
       <table class="pdf-sum">
         <tr><td>Subtotal</td><td class="r">${brl(sub)}</td></tr>
         ${r.discList.map(d => `<tr><td>Desconto (${d.pct}%): ${esc(d.name)}</td><td class="r">-${brl(d.value * r.qty)}</td></tr>`).join('')}
         <tr><td>Frete</td><td class="r">${r.frete ? brl(r.frete) : '-'}</td></tr>
         <tr class="final"><td>Total final</td><td class="r">${brl(r.total)}</td></tr>
       </table>
-      ${r.insumos.length ? `<h3>Insumos</h3><table><tr><th>Insumo</th><th>Quantidade por peça</th><th class="r">Valor por peça</th></tr>${r.insumos.map(x => `<tr><td>${esc(x.name)}</td><td>${x.q.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</td><td class="r">${brl(x.cost)}</td></tr>`).join('')}</table>` : ''}
+      ${r.insumos.length ? `<h3>Insumos</h3><table><tr><th>Insumo</th><th>Quantidade por peça</th><th class="r">Valor por peça</th></tr>${r.insumos.map(x => `<tr><td>${esc(x.name)}</td><td>${x.q.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</td><td class="r">${brl(x.price)}</td></tr>`).join('')}</table>` : ''}
       ${c.photos.length ? `<h3>Fotos</h3><div class="pdf-photos">${c.photos.map(p => `<img src="${p}">`).join('')}</div>` : ''}
       <h3>Observações</h3>
       <ul>
